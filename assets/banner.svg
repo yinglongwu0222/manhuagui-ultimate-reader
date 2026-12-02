@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="漫画柜终极沉浸阅读器">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0c10"/>
+      <stop offset="52%" stop-color="#10181d"/>
+      <stop offset="100%" stop-color="#090c11"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="18%" cy="22%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="84%" cy="78%" r="48%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.025"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#10b981" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- 背景与微网格 -->
+  <rect width="1200" height="360" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="360" rx="22" fill="url(#glow1)"/>
+  <rect width="1200" height="360" rx="22" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="21" fill="none" stroke="#10b981" stroke-opacity="0.25" stroke-width="1.5"/>
+
+  <!-- 左侧核心信息区 -->
+  <g transform="translate(62, 54)">
+    <rect x="0" y="0" width="286" height="30" rx="15" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="18" cy="15" r="4.5" fill="#34d399"/>
+    <text x="32" y="19.5" fill="#86efac" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="600" letter-spacing="0.4">油猴脚本 · v5.0.0 · 免费开源 · 禁止商用</text>
+
+    <text x="0" y="92" fill="#f4f7f6" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="44" font-weight="800" letter-spacing="-0.5">漫画柜 终极沉浸阅读器</text>
+    <text x="2" y="130" fill="#34d399" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" letter-spacing="0.3">专为桌面大屏与 4K 显示器打造的纯净漫画精读引擎</text>
+
+    <text x="0" y="169" fill="#a7b4bc" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="500">瀑布流 / 单页 / 日漫双页右开四合一 · 光学放大镜 · 扫图去灰锐化 · 零刷新全话跳章</text>
+
+    <g transform="translate(0, 198)" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="13.5" font-weight="600">
+      <rect x="0" y="0" width="136" height="34" rx="10" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="68" y="21.5" text-anchor="middle" fill="#e6f5ef">四合一阅读模式</text>
+
+      <rect x="148" y="0" width="138" height="34" rx="10" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="217" y="21.5" text-anchor="middle" fill="#e6f5ef">双页智能跨图</text>
+
+      <rect x="298" y="0" width="144" height="34" rx="10" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="370" y="21.5" text-anchor="middle" fill="#e6f5ef">线路测速与续期</text>
+
+      <rect x="454" y="0" width="154" height="34" rx="10" fill="url(#cardBg)" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="531" y="21.5" text-anchor="middle" fill="#e6f5ef">整话无损打包下载</text>
+    </g>
+  </g>
+
+  <!-- 右侧大屏阅读器界面预览卡 -->
+  <g transform="translate(804, 46)">
+    <rect x="0" y="0" width="338" height="268" rx="18" fill="#11151b" fill-opacity="0.94" stroke="#10b981" stroke-opacity="0.36" stroke-width="1.2"/>
+
+    <circle cx="22" cy="22" r="5" fill="#fb7185" fill-opacity="0.82"/>
+    <circle cx="38" cy="22" r="5" fill="#fbbf24" fill-opacity="0.82"/>
+    <circle cx="54" cy="22" r="5" fill="#34d399" fill-opacity="0.82"/>
+    <text x="200" y="26" fill="#73848e" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="600">大屏双页精读视图</text>
+    <line x1="14" y1="40" x2="324" y2="40" stroke="#ffffff" stroke-opacity="0.08"/>
+
+    <!-- 双页仿真漫画预览框 -->
+    <g transform="translate(20, 52)">
+      <rect x="0" y="0" width="146" height="150" rx="6" fill="#1c222b" stroke="#ffffff" stroke-opacity="0.12"/>
+      <rect x="150" y="0" width="148" height="150" rx="6" fill="#1c222b" stroke="#ffffff" stroke-opacity="0.12"/>
+      <!-- 模拟漫画分镜 -->
+      <rect x="12" y="14" width="122" height="54" rx="4" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-opacity="0.35"/>
+      <rect x="12" y="76" width="56" height="60" rx="4" fill="#ffffff" fill-opacity="0.06"/>
+      <rect x="76" y="76" width="58" height="60" rx="4" fill="#ffffff" fill-opacity="0.08"/>
+
+      <rect x="162" y="14" width="124" height="72" rx="4" fill="#ffffff" fill-opacity="0.07"/>
+      <rect x="162" y="94" width="124" height="42" rx="4" fill="#10b981" fill-opacity="0.12" stroke="#10b981" stroke-opacity="0.3"/>
+
+      <!-- 中缝光影线 -->
+      <line x1="148" y1="2" x2="148" y2="148" stroke="#000000" stroke-opacity="0.65" stroke-width="4"/>
+
+      <!-- 光学放大镜圆环装饰 -->
+      <circle cx="238" cy="76" r="24" fill="#0d1216" fill-opacity="0.88" stroke="#34d399" stroke-width="2.2"/>
+      <text x="238" y="80" text-anchor="middle" fill="#86efac" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">2.6x</text>
+    </g>
+
+    <!-- 底部胶囊 HUD 预览 -->
+    <g transform="translate(20, 214)">
+      <rect x="0" y="0" width="298" height="36" rx="18" fill="#171e26" stroke="#10b981" stroke-opacity="0.35"/>
+      <rect x="10" y="8" width="74" height="20" rx="10" fill="#10b981" fill-opacity="0.18"/>
+      <text x="47" y="21.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, PingFang SC, sans-serif" font-size="10.5" font-weight="700">第 12-13 页</text>
+      <rect x="96" y="16" width="108" height="4" rx="2" fill="#ffffff" fill-opacity="0.14"/>
+      <rect x="96" y="16" width="66" height="4" rx="2" fill="url(#accent)"/>
+      <circle cx="228" cy="18" r="10" fill="#10b981"/>
+      <path d="M225.5 14.5l6 3.5-6 3.5z" fill="#03170f"/>
+      <circle cx="256" cy="18" r="10" fill="#ffffff" fill-opacity="0.08"/>
+      <circle cx="280" cy="18" r="10" fill="#ffffff" fill-opacity="0.08"/>
+    </g>
+  </g>
+</svg>
