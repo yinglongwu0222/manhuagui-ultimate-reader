@@ -1,5 +1,12 @@
 # 更新日志
 
+## v5.1.0（2026-12-27）
+- **中英双语界面与系统默认自动检测**：
+  - 新增完整中英双语国际化引擎（`Auto / English / 简体中文`），默认 `uiLang: 'auto'` 自动跟随操作系统/浏览器首选语言（`navigator.languages` / `navigator.language`），并监听 `languagechange` 动态响应系统语言切换。
+  - 在「阅读工作室 → 交互与控制」及 `Ctrl/⌘+K` 全局指令面板中内置界面语言切换器，切换后零刷新实时重建顶栏、底栏 HUD、四标签抽屉、全话目录、书房/历史/书签、缩略图总览、指令面板、页面浮标与 Toast 提示，并同步多标签页。
+  - 新增 `@name:zh-CN` / `@name:zh` 与 `@description:zh-CN` / `@description:zh` 双语油猴元数据，声明 `GM_unregisterMenuCommand` 支持油猴菜单随语言切换即时热更新。
+  - 完整保留漫画柜加密解码（`p,a,c,k,e,r` + LZString + `#__VIEWSTATE`）、目录抓取、图床测速、ZIP/CBZ 打包及旧版配置/书架/书签数据无损兼容。
+
 ## v5.0.0（2026-12-02）
 - **全新架构**：升级为 `@run-at document-start` 0 毫秒零闪烁全隔离 Shadow DOM 应用壳，纯原生 DOM 零 `innerHTML` 构建，内置 4.5 秒容错安全保险丝。
 - **全新解码引擎**：内置 100% 纯 JS 零 `eval` 词法解包器（支持 `p,a,c,k,e,r` + LZString）与括号平衡 JSON 提取器，并完整支持漫画柜受限/长篇作品 `#__VIEWSTATE` 加密目录解密（兼容简/繁体镜像站点）。

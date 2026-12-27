@@ -1,8 +1,12 @@
 // ==UserScript==
-// @name         漫画柜终极沉浸阅读器 — 大屏精读引擎
+// @name         Manhuagui Ultimate Reader — Immersive Large-Screen Manga Engine
+// @name:zh-CN   漫画柜终极沉浸阅读器 — 大屏精读引擎
+// @name:zh      漫画柜终极沉浸阅读器 — 大屏精读引擎
 // @namespace    https://github.com/yinglongwu0222/manhuagui-ultimate-reader
-// @version      5.0.0
-// @description  开源非商用·面向中文读者打造的漫画柜全功能大屏阅读引擎：0毫秒无闪烁全隔离Shadow DOM应用壳、零eval纯JS解码器(完整支持p,a,c,k,e,r+LZString+受限作品#__VIEWSTATE目录解密)、四合一阅读引擎(条漫瀑布流/单页精读/日漫双页右开/双页左开+跨页宽图智能识别与封面独立偏移校正+仿真实体书中缝光影)、视觉锚点缩放与光学细节放大镜(长按Z)、多档SVG卷积锐化与6套专业护眼调色、图床线路智能测速熔断与防盗链签名自动续期、滑动窗口防风控预加载与远距内存自动回收、全话目录零刷新跳章抽屉、追更书架/阅读历史/名场面书签/单漫独立配置记忆、缩略图平铺总览(M)与全局指令面板(Ctrl/⌘+K)、零依赖纯手写整话ZIP/CBZ无损打包下载、跨子域同步与旧版v4配置无损迁移
+// @version      5.1.0
+// @description  Open-source, non-commercial all-in-one large-screen manga reader for Manhuagui with auto EN/ZH bilingual UI: 0ms flicker-free isolated Shadow DOM shell, zero-eval pure JS decoder (p,a,c,k,e,r + LZString + #__VIEWSTATE catalog decryption), 4-in-1 reading engine (vertical webtoon / single page / RTL & LTR double-page spreads with wide-spread detection, cover offset & book gutter shadow), optical magnifier loupe (hold Z), SVG convolution sharpening & 6 eye-care color presets, smart CDN latency router with circuit breaker & token auto-renewal, sliding-window preloader & memory reclamation, zero-refresh SPA chapter catalog drawer, bookshelf/history/bookmarks/per-comic profiles, thumbnail overview (M), command palette (Ctrl/⌘+K), zero-dependency lossless ZIP/CBZ chapter export, cross-subdomain sync & lossless v4 migration.
+// @description:zh-CN  开源非商用·支持中英双语自动跟随系统的漫画柜全功能大屏阅读引擎：0毫秒无闪烁全隔离Shadow DOM应用壳、零eval纯JS解码器(完整支持p,a,c,k,e,r+LZString+受限作品#__VIEWSTATE目录解密)、四合一阅读引擎(条漫瀑布流/单页精读/日漫双页右开/双页左开+跨页宽图智能识别与封面独立偏移校正+仿真实体书中缝光影)、视觉锚点缩放与光学细节放大镜(长按Z)、多档SVG卷积锐化与6套专业护眼调色、图床线路智能测速熔断与防盗链签名自动续期、滑动窗口防风控预加载与远距内存自动回收、全话目录零刷新跳章抽屉、追更书架/阅读历史/名场面书签/单漫独立配置记忆、缩略图平铺总览(M)与全局指令面板(Ctrl/⌘+K)、零依赖纯手写整话ZIP/CBZ无损打包下载、跨子域同步与旧版v4配置无损迁移
+// @description:zh     开源非商用·支持中英双语自动跟随系统的漫画柜全功能大屏阅读引擎：0毫秒无闪烁全隔离Shadow DOM应用壳、零eval纯JS解码器(完整支持p,a,c,k,e,r+LZString+受限作品#__VIEWSTATE目录解密)、四合一阅读引擎(条漫瀑布流/单页精读/日漫双页右开/双页左开+跨页宽图智能识别与封面独立偏移校正+仿真实体书中缝光影)、视觉锚点缩放与光学细节放大镜(长按Z)、多档SVG卷积锐化与6套专业护眼调色、图床线路智能测速熔断与防盗链签名自动续期、滑动窗口防风控预加载与远距内存自动回收、全话目录零刷新跳章抽屉、追更书架/阅读历史/名场面书签/单漫独立配置记忆、缩略图平铺总览(M)与全局指令面板(Ctrl/⌘+K)、零依赖纯手写整话ZIP/CBZ无损打包下载、跨子域同步与旧版v4配置无损迁移
 // @author       yinglongwu0222
 // @license      免费开源·禁止商用（详见仓库 LICENSE 文件）
 // @homepageURL  https://github.com/yinglongwu0222/manhuagui-ultimate-reader
@@ -20,6 +24,7 @@
 // @grant        GM_setValue
 // @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @grant        GM_addValueChangeListener
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
@@ -44,9 +49,9 @@
     const win = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
     /* =========================================================================
-     * 1. 全局常量、默认配置、主题色板与零依赖 SVG 图标引擎
+     * 1. 全局常量、默认配置、EN/ZH 国际化引擎、主题色板与零依赖 SVG 图标引擎
      * ========================================================================= */
-    const VERSION = '5.0.0';
+    const VERSION = '5.1.0';
     const STORAGE_MISSING = '__MHG_ULT_MISSING__';
 
     const KEYS = Object.freeze({
@@ -68,6 +73,7 @@
     const MEMORY_EVICT_THRESHOLD = 90;
     const MEMORY_EVICT_DISTANCE = 52;
 
+    const VALID_UI_LANGS = new Set(['auto', 'en', 'zh']);
     const VALID_MODES = new Set(['vertical', 'single', 'double-rtl', 'double-ltr']);
     const VALID_FITS = new Set(['height', 'width', 'contain', 'original']);
     const VALID_SHARPEN = new Set(['off', 'soft', 'crisp', 'ultra']);
@@ -85,6 +91,7 @@
 
     const DEFAULT_CONFIG = Object.freeze({
         enabled: true,
+        uiLang: 'auto',             // auto | en | zh
         mode: 'vertical',           // vertical | single | double-rtl | double-ltr
         widthPercent: 58,           // 瀑布流单页黄金栏宽 (30 - 100)
         fitMode: 'height',          // 单页/双页适配模式: height | width | contain | original
@@ -123,21 +130,922 @@
         zenMode: false              // 禅模式：完全隐藏所有悬浮 UI
     });
 
+    let StoreRef = null;
+
+    const I18N = Object.freeze({
+        en: Object.freeze({
+            // Themes
+            themeBackdropObsidian: 'Obsidian',
+            themeBackdropOled: 'Pure Black (OLED)',
+            themeBackdropSlate: 'Deep Slate',
+            themeBackdropCharcoal: 'Warm Charcoal',
+            themeBackdropParchment: 'Warm Parchment',
+            themeBackdropStudioLight: 'Studio Light',
+            themeAccentEmerald: 'Emerald',
+            themeAccentCobalt: 'Cobalt Blue',
+            themeAccentAmber: 'Amber Gold',
+            themeAccentRose: 'Sakura Rose',
+            themeAccentViolet: 'Night Violet',
+
+            // Time & Duration & Defaults
+            timeJustNow: 'Just now',
+            timeMinAgo: '{n}m ago',
+            timeHourAgo: '{n}h ago',
+            timeDayAgo: '{n}d ago',
+            durHoursMins: '{h}h {m}m',
+            durMins: '{m}m',
+            durSecs: '{s}s',
+            defaultFilename: 'Manhuagui',
+            unknownComic: 'Unknown Comic',
+            currentChapter: 'Current Chapter',
+            catalogFallbackGroup: 'List {n}',
+            catalogFallbackChapter: 'Ch. {cid}',
+            filePageSuffix: 'P{pad}',
+            backupFilenamePrefix: 'manhuagui-reader-backup',
+
+            // Errors
+            errInvalidBackupJson: 'Invalid JSON backup format',
+            errInvalidFormat: 'Invalid format',
+            errNoGmXhr: 'GM_xmlhttpRequest is not enabled in this userscript manager',
+            errHttpStatus: 'Request failed (HTTP {status})',
+            errNetwork: 'Network error',
+            errTimeout: 'Request timed out',
+            errAllNodesFailed: 'All CDN nodes failed',
+
+            // Modes
+            modeShortVertical: 'Scroll',
+            modeShortSingle: 'Single',
+            modeShortDoubleRtl: '2P RTL',
+            modeShortDoubleLtr: '2P LTR',
+            modeLabelVertical: 'Vertical Webtoon',
+            modeLabelSingle: 'Single Page',
+            modeLabelDoubleRtl: 'Double Page (RTL)',
+            modeLabelDoubleLtr: 'Double Page (LTR)',
+            toastModeSwitched: 'Switched to: {mode}',
+
+            // Stage, Pages & Overlays
+            chapterPageCount: '{n} pages',
+            pageLoadingLabel: '{cname} · Page {page} / {total}',
+            pageLoadingSpread: 'Loading {cname} · Page {page}...',
+            pageLoadFailedShort: 'Page {page} failed to load',
+            pageLoadFailedAllNodes: 'Page {page} failed across all CDN nodes',
+            pageRetrying: 'Retrying page {page}...',
+            btnReloadPage: 'Reload Page',
+            pageTagSpread: 'P.{page} · Spread',
+            pageTagNormal: 'P.{page} / {total}',
+            tipRemoveBookmark: 'Remove bookmark',
+            tipAddBookmark: 'Bookmark this page',
+            tipRotate90: 'Rotate 90° CW (R)',
+            tipToggleSpread: 'Toggle spread / single-page override',
+            tipSaveOriginalPage: 'Save original HD image',
+            tipReloadSwitchCdn: 'Reload via alternate CDN',
+
+            // Bottom Nav & Continuity Hints
+            btnPrevChapter: 'Prev Chapter',
+            btnFullCatalog: 'Chapters',
+            btnComicHome: 'Comic Page',
+            btnNextChapter: 'Next Chapter',
+            hintInfiniteReady: 'Auto-next ready · Scroll near bottom to append next chapter seamlessly',
+            hintEndOfChapter: 'Reached the end of this chapter',
+            hintLatestChapter: 'You are on the latest chapter',
+            hintPreloadingNext: 'Preloading next chapter in background...',
+            hintNextParseLimited: 'Next chapter parsing restricted — use the button above to switch manually',
+            hintNextNetError: 'Network error loading next chapter — click "Next Chapter" to navigate',
+
+            // Core Toasts & Actions
+            toastWheelPauseScroll: 'Upward scroll detected — auto-scroll paused',
+            toastWidthPercent: 'Page width: {n}%',
+            toastPagedZoom: 'Zoom {pct}% (double-click to reset)',
+            toastZoomReset: 'Reset to 100% view',
+            toastLoupeOn: 'Optical loupe pinned (scroll to zoom, press Z to close)',
+            toastLoupeOff: 'Optical loupe closed',
+            toastChapterAppended: 'Seamlessly loaded: {cname} ({total} pages)',
+            toastPageRotated: 'Page {page} rotated to {deg}°',
+            toastLockedSpread: 'Page {page} locked as wide spread',
+            toastLockedSingle: 'Page {page} locked as single page',
+            toastBookmarkAdded: 'Bookmarked: {cname} · P.{page}',
+            toastBookmarkRemoved: 'Removed bookmark on page {page}',
+            toastFirstPageOfChapter: 'Already on page 1',
+            actPrevChapter: 'Previous Chapter',
+            toastAlreadyFirstPage: 'Already at the first page',
+            toastLoadingNextChapter: 'Seamlessly loading next chapter...',
+            toastLastPageOfChapter: 'Reached the last page',
+            actNextChapterArrow: 'Next Chapter →',
+            toastReachedLatestEnd: 'Reached the end of the latest chapter',
+            toastTokenAutoRenewed: '{cname} image token auto-renewed, retrying...',
+            toastNoFailedPages: 'No failed pages to retry',
+            toastRetryingFailed: 'Retrying {n} failed image(s)...',
+            toastJumpedTo: 'Jumped to: {cname} · P.{page}',
+            toastSpaLoadingChapter: 'Loading chapter seamlessly...',
+            toastResumePage: 'Last read on page {page}',
+            actResumeReading: 'Resume',
+            toastAutoFlipOn: 'Auto page-turn enabled · Every {sec}s',
+            toastAutoScrollBottom: 'Reached bottom — auto-scroll stopped',
+            toastAutoScrollOn: 'Auto-scrolling · Speed {speed} (Space to pause)',
+            toastAutoPlayPaused: 'Auto-play paused',
+            toastScrollSpeed: 'Auto-scroll speed: Lv. {speed}',
+
+            // Download & Archive Export
+            toastSaveNeedsXhr: 'Saving images requires GM_xmlhttpRequest permission',
+            toastFetchingPage: 'Fetching original image for page {page}...',
+            toastPageSaved: 'Saved page {page} (.{ext})',
+            toastPageSaveFailed: 'Failed to save page {page}: {err}',
+            toastExportBusy: 'A chapter export task is already running',
+            toastExportNeedsXhr: 'Chapter archive export requires GM_xmlhttpRequest permission',
+            exportPreparing: 'Preparing image downloads...',
+            exportProgress: 'Downloading {done} / {total} pages ({mb} MB)',
+            exportPacking: 'Packing lossless ZIP/CBZ archive...',
+            toastExportCancelled: 'Chapter export cancelled',
+            toastExportFailedEmpty: 'Failed to download chapter images; archive aborted',
+            toastExportPartial: 'Export finished ({ok} saved, {fail} failed)',
+            toastExportDone: 'Exported full chapter: {filename}',
+            toastExportPackError: 'Archive creation failed: {err}',
+            dlPillTitle: 'Exporting: {title}',
+            btnCancel: 'Cancel',
+
+            // Topbar, Edge Nav, Left Dock & Bottom HUD
+            tipOpenCatalog: 'Open chapter catalog (C)',
+            tipToggleFavorite: 'Add / remove from Bookshelf',
+            tipPrevChapter: 'Previous chapter ([)',
+            tipNextChapter: 'Next chapter (])',
+            tipModeShortcut: '{label} (Shortcut {key})',
+            tipCoverOffset: 'Toggle cover offset to align double-page spreads (O)',
+            btnCoverSolo: 'Cover Solo',
+            btnCoverPaired: 'Paired P1',
+            tipPalette: 'Command Palette (Ctrl/⌘+K)',
+            tipOverview: 'Page Thumbnail Overview (M)',
+            tipLibrary: 'Bookshelf / History / Bookmarks (B)',
+            tipExportArchive: 'Download full chapter archive (ZIP/CBZ)',
+            tipFullscreen: 'Toggle Fullscreen (F)',
+            tipExitReader: 'Exit reader & return to original page',
+            tipNextPageLeft: 'Next Page (← / A)',
+            tipPrevPageRight: 'Prev Page (→ / D)',
+            tipPrevPageLeft: 'Prev Page (← / A)',
+            tipNextPageRight: 'Next Page (→ / D)',
+            tipMinimapJump: 'Click a page number to jump',
+            tipHudOverview: 'Click for thumbnail overview (M)',
+            hudPageSingle: 'P.{page} / {total}',
+            hudPageSpread: 'P.{p1}-{p2} / {total}',
+            tipHudScrubber: 'Drag to scrub pages',
+            tipHudBookmark: 'Bookmark / unbookmark this page',
+            tipHudAuto: 'Auto-scroll / Auto-turn (P or Space in Scroll mode)',
+            hudAutoIdle: 'Auto',
+            hudAutoCountdown: '{sec}s',
+            tipHudLoupe: 'Optical Magnifier Loupe (hold Z / Shift+Z to pin)',
+            tipHudRetryFailed: 'Retry all failed pages',
+            tipHudZen: 'Zen Mode — hide all floating UI (H)',
+            tipHudSettings: 'Reader Studio Settings (G)',
+
+            // Inspector Drawer (Reader Studio)
+            studioTitle: 'Reader Studio',
+            tipCloseEsc: 'Close (Esc)',
+            tabLayout: 'Layout',
+            tabOptics: 'Optics',
+            tabEngine: 'Engine',
+            tabControls: 'System',
+
+            // Scope Selector
+            scopeSectionLabel: 'Settings Scope',
+            btnClearComicOverrides: 'Clear {n} override(s)',
+            toastRestoredGlobal: 'Restored global default profile',
+            scopePerComicBadge: 'Per-Comic Ready',
+            scopeGlobal: 'Global Defaults',
+            scopeComic: 'This Comic',
+            scopeComicCount: 'This Comic ({n})',
+
+            // Layout Tab
+            secReadingEngine: '4-in-1 Reading Engine',
+            secVerticalSizing: 'Scroll View Sizing',
+            hintAltWheel: 'Alt+Wheel',
+            presetWidth48: 'Focus 48%',
+            presetWidth58: 'Ideal 58%',
+            presetWidth72: 'Wide 72%',
+            presetWidth88: 'Full 88%',
+            lblAnchorWidth: 'Anchor-Locked Column Width',
+            lblSpreadExpand: 'Auto-Expand Wide Spreads',
+            subSpreadExpand: 'Detect double-page wide artwork and expand beyond column width',
+            lblSpreadFactor: 'Wide-Spread Expansion Factor',
+            lblSeamless: 'Seamless Webtoon Mode (0px Gap)',
+            subSeamless: 'Remove gaps and corners for continuous vertical webtoons',
+            lblPageGap: 'Standard Page Gap',
+            secPagedFit: 'Single / Double Page Fit',
+            fitHeight: 'Height',
+            fitContain: 'Contain',
+            fitWidth: 'Width',
+            fitOriginal: '1:1',
+            btnZoomOut: 'Zoom -',
+            btnZoomReset: 'Reset 100%',
+            btnZoomIn: 'Zoom +',
+            lblCoverOffset: 'Solo Cover Offset (O)',
+            subCoverOffset: 'Display page 1 solo so 2-3, 4-5 spreads align naturally',
+            lblGutterShadow: 'Realistic Book Gutter Shadow',
+            subGutterShadow: 'Add soft spine crease shading between paired pages',
+            lblSpreadRatio: 'Wide-Spread Aspect Threshold',
+            fmtSpreadRatio: 'W/H ≥ {v}',
+            secAutoRhythm: 'Continuity & Auto-Play',
+            lblInfiniteNext: 'Seamless Auto-Next Chapter',
+            subInfiniteNext: 'Preload and append the next chapter near the end',
+            lblAutoScrollSpeed: 'Sub-Pixel Auto-Scroll Speed',
+            fmtSpeedLevel: 'Lv. {v}',
+            lblPauseOnWheel: 'Pause Auto-Scroll on Upward Wheel',
+            subPauseOnWheel: 'Stop auto-scrolling immediately when scrolling back up',
+            lblAutoFlipSec: 'Auto Page-Turn Interval',
+            fmtSecPerPage: '{v}s / page',
+
+            // Optics Tab
+            secSharpenTone: 'Sharpening & Scan Enhancement',
+            lblSharpenKernel: 'Ink Line Sharpening (SVG 3×3 Kernel)',
+            sharpenOff: 'Off',
+            sharpenSoft: 'Soft',
+            sharpenCrisp: 'Crisp',
+            sharpenUltra: 'Ultra',
+            lblTonePresets: 'Eye-Care Color Presets',
+            toneOriginal: 'Original',
+            toneInk: 'Crisp Ink',
+            tonePaper: 'Warm Paper',
+            toneSepia: 'Sepia',
+            toneNight: 'Soft Night',
+            toneOledInvert: 'OLED Invert',
+            secFineColor: 'Fine Color Adjustments',
+            btnResetZero: 'Reset',
+            lblBrightness: 'Brightness',
+            lblContrast: 'Ink Contrast',
+            lblSaturation: 'Saturation',
+            lblWarmth: 'Paper Warmth',
+            secAmbientTheme: 'Ambient Glow & Theme',
+            lblAmbientGlow: 'Dual-Layer Ambient Glow Frame',
+            subAmbientGlow: 'Extract current page tones and cross-fade smoothly',
+            lblAmbientIntensity: 'Ambient Glow Brightness',
+            lblBackdropTheme: 'Canvas Backdrop',
+            lblAccentTheme: 'Accent Color',
+
+            // Engine Tab
+            secTelemetry: 'Live Engine Telemetry',
+            statLoaded: 'Loaded',
+            statLoading: 'In Flight',
+            statFailed: 'Failed',
+            statEvicted: 'Reclaimed',
+            statChapters: 'Chapters',
+            statConcurrency: 'Workers',
+            btnRetryFailed: 'Retry Failed',
+            btnRefreshToken: 'Refresh Token',
+            toastTokenRefreshing: 'Refreshing chapter anti-hotlink token...',
+            toastTokenRefreshed: 'Token refreshed for upcoming images',
+            toastTokenUnchanged: 'No new token returned (may still be valid)',
+            secCdnRouter: 'CDN Latency & Circuit Breaker',
+            cdnAutoRoute: 'Smart Auto-Routing (Recommended)',
+            cdnAutoBadge: 'AUTO',
+            toastCdnAuto: 'Switched to smart auto-routed CDN',
+            cdnCooldown: 'Cooldown {sec}s',
+            cdnLatencyStats: '{ms}ms · {ok}✓/{fail}✗',
+            toastCdnPinned: 'Pinned primary CDN node: {host}',
+            secPreloadMem: 'Preloader & Memory Guard',
+            lblPreloadAhead: 'High-Priority Preload Window',
+            fmtPages: '{v} pages',
+            lblConcurrency: 'Concurrent Image Workers',
+            fmtThreads: '{v} workers',
+            lblMemReclaim: 'Auto-Reclaim Distant Bitmaps',
+            subMemReclaim: 'Lock placeholder height and unload distant pages over 90+ pages',
+            secOfflineExport: 'Lossless Offline Export',
+            badgeLossless: 'STORE',
+            lblArchiveExt: 'Archive Format',
+            optZip: '.zip Std',
+            optCbz: '.cbz Comic',
+            btnExportChapter: 'Export Chapter',
+            btnSaveCurrentPage: 'Save Page',
+
+            // System / Controls Tab & Language Switcher
+            secLanguage: 'Interface Language',
+            langAuto: 'Auto',
+            langSystemBadge: 'System · {lang}',
+            langAutoResolved: 'Auto ({lang})',
+            subLanguage: 'Follows your OS/browser default language and syncs across tabs.',
+            toastLangChanged: 'Language switched: {lang}',
+            secUiControls: 'Interface & Controls',
+            lblLeftMinimap: 'Left Page Rail',
+            subLeftMinimap: 'Show page jump rail with live load indicators in Scroll mode',
+            lblAutoHideHud: 'Auto-Hide Topbar & Capsule HUD',
+            subAutoHideHud: 'Fade UI while idle; move pointer or hover edge to wake',
+            lblPageActions: 'Hover Page Corner Quick Actions',
+            subPageActions: 'Quick bookmark, rotate 90°, spread toggle, and save page',
+            lblClickZones: 'Left / Right Click Zones to Turn Page',
+            subClickZones: 'Click outer 32% edges in Single/Double mode following reading direction',
+            lblSpaNav: 'Zero-Refresh SPA Chapter Switching',
+            subSpaNav: 'Decode and swap chapters in-place without full page reload',
+            lblLoupeZoom: 'Default Loupe Zoom (Hold Z)',
+            secShortcuts: 'Keyboard Shortcuts',
+            kbdPalette: 'Palette',
+            kbdModes: 'Modes',
+            kbdPageTurn: 'Turn Page',
+            kbdChapTurn: 'Chapters',
+            kbdLoupe: 'Loupe',
+            kbdHoldZ: 'Hold Z',
+            kbdCoverOffset: 'Cover Offset',
+            kbdCatalog: 'Catalog',
+            kbdLibrary: 'Bookshelf',
+            kbdOverview: 'Overview',
+            kbdAutoPlay: 'Auto-Play',
+            kbdPSpace: 'P / Space',
+            kbdZoomReset: 'Zoom / Reset',
+            kbdRotate: 'Rotate Page',
+            kbdZen: 'Zen Mode',
+            kbdFullSettings: 'Full / Studio',
+            secDataMgmt: 'Backup & Data Management',
+            btnExportBackup: 'Export Backup',
+            btnImportBackup: 'Import Backup',
+            toastBackupExported: 'Exported settings, bookshelf & bookmarks backup',
+            toastImportSuccess: 'Settings & bookshelf data imported losslessly',
+            toastImportFailed: 'Import failed: {err}',
+            btnResetConfig: 'Reset Settings',
+            toastConfigReset: 'Reset to factory default settings',
+            btnExitNative: 'Exit to Original',
+
+            // Catalog Drawer
+            catalogTitle: 'Chapter Catalog',
+            tipToggleSort: 'Toggle ascending / descending order',
+            tipRefreshCatalog: 'Force refresh catalog',
+            toastRefreshingCatalog: 'Refreshing comic catalog...',
+            catalogLoading: 'Fetching full chapter catalog (auto-decrypting restricted lists)...',
+            catalogError: 'Failed to parse catalog — retry or open the comic homepage',
+            btnOpenComicHome: 'Open Comic Page',
+            btnInBookshelf: 'In Bookshelf',
+            btnAddBookshelf: 'Add to Bookshelf',
+            catalogAuthor: 'Author: {author}',
+            catalogStatusDefault: 'Ongoing',
+            catalogTotalChapters: '{n} chapters',
+            catalogSearchPlaceholder: 'Search chapter title or number (e.g. 108, Extra)...',
+            catalogEmptyMatch: 'No matching chapters',
+
+            // Library Modal
+            libraryTitle: 'Manga Study & Cross-Domain Sync',
+            libTabFavorites: 'Bookshelf',
+            libTabHistory: 'History',
+            libTabBookmarks: 'Bookmarks',
+            libSearchPlaceholder: 'Filter comics, chapters, or bookmark notes...',
+            libEmptyBookmarks: 'No bookmarks yet — click the capsule or page corner bookmark icon to save a page',
+            libPageProgress: 'P.{page} / {total}',
+            libBookmarkNote: 'Note: {note}',
+            btnJumpTo: 'Jump',
+            tipDeleteBookmark: 'Delete bookmark',
+            libEmptyFavorites: 'Your bookshelf is empty — click the star icon in the top bar to follow a comic',
+            libEmptyHistory: 'No reading history yet',
+            libNotStarted: 'Not started',
+            btnContinue: 'Resume',
+            tipRemoveBookshelf: 'Remove from Bookshelf',
+            tipAddBookshelf: 'Add to Bookshelf',
+            tipRemoveRecord: 'Remove record',
+            libStatsToday: 'Today: {pages} pages · {dur}',
+            libStatsTotal: 'Total: {pages} pages · {dur} · {bms} bookmarks',
+
+            // Overview Modal
+            overviewTitleDefault: 'Thumbnail Overview',
+            overviewTitleChapter: '{cname} · Thumbnail Overview ({n} pages)',
+            ovLoadFailed: 'Failed',
+            ovPageLabel: 'Page {page}',
+            ovBadgeSpread: 'Spread',
+            ovCardPage: 'P.{pad}',
+
+            // Command Palette
+            palettePlaceholder: 'Type a command, theme, mode, or page # (e.g. #12)...',
+            paletteEmpty: 'No matching commands or chapters',
+            cmdModeVertical: 'Switch Mode: Vertical Webtoon',
+            cmdModeSingle: 'Switch Mode: Single Page',
+            cmdModeDoubleRtl: 'Switch Mode: Double Page (RTL)',
+            cmdModeDoubleLtr: 'Switch Mode: Double Page (LTR)',
+            cmdCoverOffset: 'Toggle Double-Page Cover Offset',
+            cmdOpenCatalog: 'Open Chapter Catalog Drawer',
+            cmdOpenOverview: 'Open Page Thumbnail Overview',
+            cmdOpenLibrary: 'Open Bookshelf / History / Bookmarks',
+            cmdOpenStudio: 'Open Reader Studio Settings',
+            cmdToggleAutoPlay: 'Start / Pause Auto-Scroll or Auto-Turn',
+            cmdToggleLoupe: 'Toggle Optical Magnifier Loupe',
+            cmdToggleBookmark: 'Bookmark / Unbookmark Current Page',
+            cmdRotatePage: 'Rotate Current Page 90° CW',
+            cmdExportArchive: 'Download Full Chapter Archive (.{ext})',
+            cmdSavePage: 'Save Current Page Original HD Image',
+            cmdToneInk: 'Color Preset: Crisp Ink (De-Gray Scans)',
+            cmdTonePaper: 'Color Preset: Warm Tankobon Paper',
+            cmdToneInvert: 'Color Preset: OLED Dark Invert (B&W)',
+            cmdToneOriginal: 'Color Preset: Restore Original Colors',
+            toastToneInk: 'Applied preset: Crisp Ink',
+            toastTonePaper: 'Applied preset: Warm Paper',
+            toastToneInvert: 'Applied preset: OLED Invert',
+            toastToneOriginal: 'Restored original colors',
+            cmdToggleZen: 'Toggle Zen Mode (Hide All Floating UI)',
+            cmdToggleFullscreen: 'Toggle Browser Fullscreen',
+            cmdPrevChapter: 'Go to Previous Chapter',
+            cmdNextChapter: 'Go to Next Chapter',
+            cmdRetryFailed: 'Retry All Failed Images',
+            cmdLangAuto: 'Interface Language: Auto (Follow System)',
+            cmdLangEn: 'Interface Language: English',
+            cmdLangZh: 'Interface Language: 简体中文',
+            cmdExitReader: 'Exit Reader & Return to Original Page',
+            cmdJumpChapter: 'Jump to Chapter: {title}',
+            kbdSpa: 'SPA',
+            cmdJumpPage: 'Jump to Page {page}',
+            cmdJumpPageSub: '{cname} ({total} pages)',
+            kbdEnter: 'Enter',
+
+            // High-frequency Toasts & Reenter Entry
+            toastFavAdded: 'Added "{name}" to Bookshelf',
+            toastFavRemoved: 'Removed "{name}" from Bookshelf',
+            toastCoverOffsetOn: 'Cover offset: ON (Page 1 solo)',
+            toastCoverOffsetOff: 'Cover offset: OFF (Paired from page 1)',
+            toastAlreadyFirstChapter: 'Already on the first chapter',
+            toastAlreadyLatestChapter: 'Already on the latest chapter',
+            toastZenOn: 'Zen Mode enabled (Press H or Esc to restore UI)',
+            toastZenOff: 'Zen Mode exited',
+            btnReenterReader: 'Enter Immersive Reader',
+            btnNativeEntry: '⚡ Immersive Reader',
+
+            // Tampermonkey Menu Commands
+            menuOpenStudio: '🎛 Open Reader Studio (G)',
+            menuOpenLibrary: '📚 Open Bookshelf & Bookmarks (B)',
+            menuOpenCatalog: '📑 Open Chapter Catalog (C)',
+            menuOpenPalette: '🔎 Open Command Palette (Ctrl/⌘+K)',
+            menuTogglePure: '⚡ Toggle Immersive Reader / Original Page'
+        }),
+        zh: Object.freeze({
+            // Themes
+            themeBackdropObsidian: '黑曜石',
+            themeBackdropOled: '纯黑护眼',
+            themeBackdropSlate: '深空石板',
+            themeBackdropCharcoal: '暖暗炭灰',
+            themeBackdropParchment: '宣纸护眼',
+            themeBackdropStudioLight: '极简白昼',
+            themeAccentEmerald: '翡翠绿',
+            themeAccentCobalt: '极光蓝',
+            themeAccentAmber: '琥珀金',
+            themeAccentRose: '绯樱粉',
+            themeAccentViolet: '幻夜紫',
+
+            // Time & Duration & Defaults
+            timeJustNow: '刚刚',
+            timeMinAgo: '{n}分钟前',
+            timeHourAgo: '{n}小时前',
+            timeDayAgo: '{n}天前',
+            durHoursMins: '{h}小时{m}分',
+            durMins: '{m}分钟',
+            durSecs: '{s}秒',
+            defaultFilename: '漫画柜',
+            unknownComic: '未知漫画',
+            currentChapter: '当前章节',
+            catalogFallbackGroup: '列表 {n}',
+            catalogFallbackChapter: '第 {cid} 话',
+            filePageSuffix: '第{pad}页',
+            backupFilenamePrefix: '漫画柜阅读器备份',
+
+            // Errors
+            errInvalidBackupJson: '无效的 JSON 备份格式',
+            errInvalidFormat: '格式无效',
+            errNoGmXhr: '当前油猴环境未启用 GM_xmlhttpRequest',
+            errHttpStatus: '请求失败 (状态码 {status})',
+            errNetwork: '网络异常',
+            errTimeout: '请求超时',
+            errAllNodesFailed: '所有节点拉取失败',
+
+            // Modes
+            modeShortVertical: '瀑布流',
+            modeShortSingle: '单页',
+            modeShortDoubleRtl: '双页右开',
+            modeShortDoubleLtr: '双页左开',
+            modeLabelVertical: '条漫瀑布流模式',
+            modeLabelSingle: '日式单页精读模式',
+            modeLabelDoubleRtl: '日漫双页 · 右开模式',
+            modeLabelDoubleLtr: '双页 · 左开模式',
+            toastModeSwitched: '已切换：{mode}',
+
+            // Stage, Pages & Overlays
+            chapterPageCount: '共 {n} 页',
+            pageLoadingLabel: '{cname} · 第 {page} / {total} 页',
+            pageLoadingSpread: '正在加载 {cname} · 第 {page} 页...',
+            pageLoadFailedShort: '第 {page} 页加载失败',
+            pageLoadFailedAllNodes: '第 {page} 页加载失败（已轮询全节点）',
+            pageRetrying: '正在重试第 {page} 页...',
+            btnReloadPage: '重新加载本页',
+            pageTagSpread: '第 {page} 页 · 跨页宽幅',
+            pageTagNormal: '第 {page} / {total} 页',
+            tipRemoveBookmark: '取消名场面书签',
+            tipAddBookmark: '收藏本页书签',
+            tipRotate90: '顺时针旋转 90° (R)',
+            tipToggleSpread: '切换本页跨页/单页识别',
+            tipSaveOriginalPage: '保存本页高清原图',
+            tipReloadSwitchCdn: '切换节点重载本页',
+
+            // Bottom Nav & Continuity Hints
+            btnPrevChapter: '上一话',
+            btnFullCatalog: '全话目录',
+            btnComicHome: '作品主页',
+            btnNextChapter: '下一话',
+            hintInfiniteReady: '无限续章已就绪 · 滑近底部自动无缝拼接下一话',
+            hintEndOfChapter: '已到达本话末尾',
+            hintLatestChapter: '已是最新一话',
+            hintPreloadingNext: '正在后台无缝预载下一话...',
+            hintNextParseLimited: '下一话解析受限，请点击上方按钮手动切换',
+            hintNextNetError: '续章网络异常，请点击“下一话”按钮手动跳转',
+
+            // Core Toasts & Actions
+            toastWheelPauseScroll: '检测到向上回看，已暂停自动下滑',
+            toastWidthPercent: '画面栏宽 {n}%',
+            toastPagedZoom: '画面缩放 {pct}%（双击还原）',
+            toastZoomReset: '已还原 100% 原始视图',
+            toastLoupeOn: '光学放大镜已开启（滚轮调节倍率，按 Z 关闭）',
+            toastLoupeOff: '光学放大镜已关闭',
+            toastChapterAppended: '已无缝载入：{cname}（共 {total} 页）',
+            toastPageRotated: '第 {page} 页已旋转至 {deg}°',
+            toastLockedSpread: '第 {page} 页已锁定为跨页宽图',
+            toastLockedSingle: '第 {page} 页已锁定为标准单页',
+            toastBookmarkAdded: '已收藏书签：{cname} · 第 {page} 页',
+            toastBookmarkRemoved: '已移除第 {page} 页书签',
+            toastFirstPageOfChapter: '已是本话第 1 页',
+            actPrevChapter: '跳至上一话',
+            toastAlreadyFirstPage: '已经是第一页了',
+            toastLoadingNextChapter: '正在无缝载入下一话...',
+            toastLastPageOfChapter: '已到本话最后一页',
+            actNextChapterArrow: '下一话 →',
+            toastReachedLatestEnd: '已阅读至最新一话末尾',
+            toastTokenAutoRenewed: '{cname} 防盗链签名已自动续期，正在重试...',
+            toastNoFailedPages: '当前没有加载失败的页面',
+            toastRetryingFailed: '正在重试 {n} 张失败图片...',
+            toastJumpedTo: '已跳转：{cname} · 第 {page} 页',
+            toastSpaLoadingChapter: '正在零刷新载入章节...',
+            toastResumePage: '上次读到第 {page} 页',
+            actResumeReading: '继续阅读',
+            toastAutoFlipOn: '定时自动翻页已开启 · 每 {sec} 秒翻页',
+            toastAutoScrollBottom: '已滑至本话底部，自动下滑已结束',
+            toastAutoScrollOn: '自动下滑中 · 速度 {speed}（空格暂停）',
+            toastAutoPlayPaused: '已暂停自动播放',
+            toastScrollSpeed: '下滑速度档位：{speed}',
+
+            // Download & Archive Export
+            toastSaveNeedsXhr: '保存图片需授权 GM_xmlhttpRequest',
+            toastFetchingPage: '正在提取第 {page} 页原图...',
+            toastPageSaved: '已保存第 {page} 页原图 (.{ext})',
+            toastPageSaveFailed: '第 {page} 页下载失败：{err}',
+            toastExportBusy: '已有章节打包任务正在进行中',
+            toastExportNeedsXhr: '章节打包下载需要油猴 GM_xmlhttpRequest 权限',
+            exportPreparing: '准备拉取图片...',
+            exportProgress: '正在拉取 {done} / {total} 页 ({mb} MB)',
+            exportPacking: '正在无损封装 ZIP/CBZ...',
+            toastExportCancelled: '已取消章节打包任务',
+            toastExportFailedEmpty: '章节图片拉取失败，无法生成归档',
+            toastExportPartial: '导出完成（成功 {ok} 页，失败 {fail} 页）',
+            toastExportDone: '已导出完整章节：{filename}',
+            toastExportPackError: '归档封装失败：{err}',
+            dlPillTitle: '打包：{title}',
+            btnCancel: '取消',
+
+            // Topbar, Edge Nav, Left Dock & Bottom HUD
+            tipOpenCatalog: '打开全话目录 (C)',
+            tipToggleFavorite: '加入 / 移出追更书架',
+            tipPrevChapter: '上一话 ([)',
+            tipNextChapter: '下一话 (])',
+            tipModeShortcut: '{label} (快捷键 {key})',
+            tipCoverOffset: '封面独立偏移校正，用于对齐双页跨图 (O)',
+            btnCoverSolo: '封面独立',
+            btnCoverPaired: '双页直拼',
+            tipPalette: '全局指令面板 (Cmd/Ctrl + K)',
+            tipOverview: '本话缩略图总览 (M)',
+            tipLibrary: '追更书架 / 历史 / 书签 (B)',
+            tipExportArchive: '打包下载本话全部高清图 (ZIP/CBZ)',
+            tipFullscreen: '切换全屏 (F)',
+            tipExitReader: '退出纯净阅读器，返回原版网页',
+            tipNextPageLeft: '下一页 (← / A)',
+            tipPrevPageRight: '上一页 (→ / D)',
+            tipPrevPageLeft: '上一页 (← / A)',
+            tipNextPageRight: '下一页 (→ / D)',
+            tipMinimapJump: '点击页码精准直达',
+            tipHudOverview: '点击打开缩略图总览 (M)',
+            hudPageSingle: '{page} / {total} 页',
+            hudPageSpread: '第 {p1}-{p2} / {total} 页',
+            tipHudScrubber: '拖动快速定位页码',
+            tipHudBookmark: '收藏/取消本页书签',
+            tipHudAuto: '自动滚屏 / 自动翻页 (P 或 瀑布流按空格)',
+            hudAutoIdle: '自动',
+            hudAutoCountdown: '{sec}秒',
+            tipHudLoupe: '光学细节放大镜（长按 Z 临时启用 / Shift+Z 锁定）',
+            tipHudRetryFailed: '一键重试全部加载失败页',
+            tipHudZen: '禅模式隐藏全部悬浮窗 (H)',
+            tipHudSettings: '阅读工作室设置 (G)',
+
+            // Inspector Drawer (Reader Studio)
+            studioTitle: '阅读工作室',
+            tipCloseEsc: '关闭 (Esc)',
+            tabLayout: '排版',
+            tabOptics: '画质',
+            tabEngine: '引擎',
+            tabControls: '系统',
+
+            // Scope Selector
+            scopeSectionLabel: '配置生效范围',
+            btnClearComicOverrides: '清空本漫 {n} 项覆盖',
+            toastRestoredGlobal: '已恢复为全局默认方案',
+            scopePerComicBadge: '支持单漫记忆',
+            scopeGlobal: '全局默认方案',
+            scopeComic: '仅本漫专属',
+            scopeComicCount: '仅本漫专属 ({n})',
+
+            // Layout Tab
+            secReadingEngine: '四合一阅读引擎',
+            secVerticalSizing: '瀑布流画面比例',
+            hintAltWheel: 'Alt+滚轮',
+            presetWidth48: '精读 48%',
+            presetWidth58: '黄金 58%',
+            presetWidth72: '巨幕 72%',
+            presetWidth88: '满屏 88%',
+            lblAnchorWidth: '视觉锚点无极栏宽',
+            lblSpreadExpand: '跨页双图智能横展',
+            subSpreadExpand: '自动检测横向双页大图并突破栏宽铺展',
+            lblSpreadFactor: '跨页宽图横展倍率',
+            lblSeamless: '条漫 0 间距无缝拼接',
+            subSeamless: '适合韩漫/国漫长条竖屏，消除页缝与圆角',
+            lblPageGap: '普通页间距',
+            secPagedFit: '单页 / 双页视图适配',
+            fitHeight: '适应屏高',
+            fitContain: '完整适配',
+            fitWidth: '适应屏宽',
+            fitOriginal: '原图 1:1',
+            btnZoomOut: '缩小 -',
+            btnZoomReset: '还原 100%',
+            btnZoomIn: '放大 +',
+            lblCoverOffset: '封面独立单页偏移 (O)',
+            subCoverOffset: '第 1 页单独展示，使 2-3、4-5 跨页精准成对',
+            lblGutterShadow: '仿真实体书中缝光影',
+            subGutterShadow: '在左右两页内侧接缝叠加柔和折痕阴影',
+            lblSpreadRatio: '宽图自动独享判定阈值',
+            fmtSpreadRatio: '宽/高 ≥ {v}',
+            secAutoRhythm: '续章与自动节奏',
+            lblInfiniteNext: '滑至末尾自动无缝续章',
+            subInfiniteNext: '后台预载下一话并平滑衔接',
+            lblAutoScrollSpeed: '瀑布流亚像素自动下滑速度',
+            fmtSpeedLevel: '档位 {v}',
+            lblPauseOnWheel: '向上回滚时自动暂停自滚',
+            subPauseOnWheel: '回看台词不与自动滚屏打架',
+            lblAutoFlipSec: '单页/双页定时自动翻页间隔',
+            fmtSecPerPage: '{v} 秒/页',
+
+            // Optics Tab
+            secSharpenTone: '卷积锐化与扫图增强',
+            lblSharpenKernel: '墨线超清锐化（SVG 3×3 卷积核）',
+            sharpenOff: '关闭',
+            sharpenSoft: '柔和',
+            sharpenCrisp: '印刷超清',
+            sharpenUltra: '极致线稿',
+            lblTonePresets: '专业护眼调色预设',
+            toneOriginal: '原图',
+            toneInk: '黑白去灰',
+            tonePaper: '实体暖纸',
+            toneSepia: '复古羊皮',
+            toneNight: '深夜柔光',
+            toneOledInvert: '暗夜反色',
+            secFineColor: '精细色彩微调',
+            btnResetZero: '归零',
+            lblBrightness: '画面亮度',
+            lblContrast: '墨线对比度',
+            lblSaturation: '色彩饱和度',
+            lblWarmth: '纸张暖色温',
+            secAmbientTheme: '流光氛围与界面配色',
+            lblAmbientGlow: '双层流光毛玻璃画框',
+            subAmbientGlow: '实时提取当前页色温平滑交叉淡化',
+            lblAmbientIntensity: '流光背景亮度',
+            lblBackdropTheme: '纯色底板（含昼间护眼）',
+            lblAccentTheme: '界面强调色',
+
+            // Engine Tab
+            secTelemetry: '实时引擎遥测',
+            statLoaded: '已加载页',
+            statLoading: '并发传输中',
+            statFailed: '失败页数',
+            statEvicted: '内存已回收',
+            statChapters: '已衔接话数',
+            statConcurrency: '并发通道',
+            btnRetryFailed: '重试失败页',
+            btnRefreshToken: '刷新防盗链签名',
+            toastTokenRefreshing: '正在强制刷新本话防盗链签名...',
+            toastTokenRefreshed: '签名已刷新，后续图片将使用新令牌',
+            toastTokenUnchanged: '刷新未获取新签名（可能无需更新）',
+            secCdnRouter: '图床线路测速与熔断调度',
+            cdnAutoRoute: '智能测速自动路由（推荐）',
+            cdnAutoBadge: '智能优选',
+            toastCdnAuto: '已切换为图床线路智能测速优选',
+            cdnCooldown: '熔断 {sec}秒',
+            cdnLatencyStats: '{ms}毫秒 · {ok}✓/{fail}✗',
+            toastCdnPinned: '已优先锁定线路节点：{host}',
+            secPreloadMem: '预加载与长会话内存保护',
+            lblPreloadAhead: '视口前方高优预加载窗口',
+            fmtPages: '{v} 页',
+            lblConcurrency: '图片并发连接数（防风控）',
+            fmtThreads: '{v} 路',
+            lblMemReclaim: '远距位图内存自动回收',
+            subMemReclaim: '连看多话超 90 页时锁定占位高度并卸载远距位图',
+            secOfflineExport: '无损本地归档导出',
+            badgeLossless: '无损封装',
+            lblArchiveExt: '章节归档扩展名',
+            optZip: '.zip 标准',
+            optCbz: '.cbz 漫画书',
+            btnExportChapter: '打包下载本话',
+            btnSaveCurrentPage: '保存当前页',
+
+            // System / Controls Tab & Language Switcher
+            secLanguage: '界面语言',
+            langAuto: '跟随系统',
+            langSystemBadge: '系统 · {lang}',
+            langAutoResolved: '跟随系统（{lang}）',
+            subLanguage: '默认跟随系统与浏览器语言，修改后立即生效并跨标签同步',
+            toastLangChanged: '界面语言已切换：{lang}',
+            secUiControls: '界面与操控习惯',
+            lblLeftMinimap: '左侧页码导览舱',
+            subLeftMinimap: '瀑布流左侧显示带状态灯的页码导览条',
+            lblAutoHideHud: '阅读时自动淡隐顶栏与胶囊',
+            subAutoHideHud: '鼠标静止后渐隐干扰元素，移动或悬停边缘立即唤醒',
+            lblPageActions: '悬停页面角落快捷操作栏',
+            subPageActions: '快速书签、旋转 90°、锁定跨页、单页保存',
+            lblClickZones: '单页/双页左右点击热区翻页',
+            subClickZones: '点击画面左侧或右侧 32% 区域顺应阅读方向翻页',
+            lblSpaNav: '目录切换零刷新跳章',
+            subSpaNav: '直接后台解包并原地切换，告别整页白屏重绘',
+            lblLoupeZoom: '光学放大镜默认倍率 (长按 Z)',
+            secShortcuts: '全键盘快捷操控速查',
+            kbdPalette: '指令面板',
+            kbdModes: '四模式切换',
+            kbdPageTurn: '上 / 下一页',
+            kbdChapTurn: '上 / 下一话',
+            kbdLoupe: '光学放大镜',
+            kbdHoldZ: '长按 Z',
+            kbdCoverOffset: '封面偏移',
+            kbdCatalog: '全话目录',
+            kbdLibrary: '书架与书签',
+            kbdOverview: '缩略图总览',
+            kbdAutoPlay: '自动播放',
+            kbdPSpace: 'P / 空格',
+            kbdZoomReset: '缩放 / 还原',
+            kbdRotate: '旋转当前页',
+            kbdZen: '禅模式',
+            kbdFullSettings: '全屏 / 设置',
+            secDataMgmt: '配置与书架数据管理',
+            btnExportBackup: '导出数据备份',
+            btnImportBackup: '导入数据备份',
+            toastBackupExported: '已导出完整配置、书架与书签备份',
+            toastImportSuccess: '配置与书架数据已无损导入',
+            toastImportFailed: '导入失败：{err}',
+            btnResetConfig: '重置全局配置',
+            toastConfigReset: '已重置为出厂黄金默认设置',
+            btnExitNative: '退出回原版网页',
+
+            // Catalog Drawer
+            catalogTitle: '全话章节目录',
+            tipToggleSort: '切换正序 / 倒序',
+            tipRefreshCatalog: '强制刷新目录',
+            toastRefreshingCatalog: '正在刷新作品目录...',
+            catalogLoading: '正在拉取作品全话目录（含加密目录自动解密）...',
+            catalogError: '未能解析作品目录，请点击重试或访问作品主页',
+            btnOpenComicHome: '打开作品主页',
+            btnInBookshelf: '已在追更书架',
+            btnAddBookshelf: '加入追更书架',
+            catalogAuthor: '作者：{author}',
+            catalogStatusDefault: '连载',
+            catalogTotalChapters: '共 {n} 话',
+            catalogSearchPlaceholder: '搜索章节名称或话号（如 108、番外）...',
+            catalogEmptyMatch: '没有匹配的章节',
+
+            // Library Modal
+            libraryTitle: '个人漫画书房与跨子域同步库',
+            libTabFavorites: '追更书架',
+            libTabHistory: '阅读历史',
+            libTabBookmarks: '名场面书签',
+            libSearchPlaceholder: '筛选漫画名、章节或书签备注...',
+            libEmptyBookmarks: '暂无名场面书签 · 点击胶囊书签按钮或页面右上角书签即可收藏',
+            libPageProgress: '第 {page} / {total} 页',
+            libBookmarkNote: '备注：{note}',
+            btnJumpTo: '直达',
+            tipDeleteBookmark: '删除书签',
+            libEmptyFavorites: '追更书架还是空的 · 点击顶栏星标即可加入追更',
+            libEmptyHistory: '暂无阅读历史记录',
+            libNotStarted: '未开始',
+            btnContinue: '续读',
+            tipRemoveBookshelf: '移出书架',
+            tipAddBookshelf: '加入书架',
+            tipRemoveRecord: '移除记录',
+            libStatsToday: '今日阅读：{pages} 页 · {dur}',
+            libStatsTotal: '累计：{pages} 页 · {dur} · 书签 {bms}',
+
+            // Overview Modal
+            overviewTitleDefault: '本话缩略图总览',
+            overviewTitleChapter: '{cname} · 缩略图平铺总览（共 {n} 页）',
+            ovLoadFailed: '加载失败',
+            ovPageLabel: '第 {page} 页',
+            ovBadgeSpread: '跨页',
+            ovCardPage: '第 {pad} 页',
+
+            // Command Palette
+            palettePlaceholder: '输入指令、主题、模式，或输入页码（如 #12）直达...',
+            paletteEmpty: '未找到匹配的指令或章节',
+            cmdModeVertical: '切换到：条漫瀑布流模式',
+            cmdModeSingle: '切换到：日式单页精读模式',
+            cmdModeDoubleRtl: '切换到：日漫双页 · 右开模式',
+            cmdModeDoubleLtr: '切换到：双页 · 左开模式',
+            cmdCoverOffset: '双页封面偏移校正（对齐跨页）',
+            cmdOpenCatalog: '打开全话章节目录抽屉',
+            cmdOpenOverview: '打开本话缩略图平铺总览',
+            cmdOpenLibrary: '打开个人追更书架 / 历史 / 书签',
+            cmdOpenStudio: '打开阅读工作室设置面板',
+            cmdToggleAutoPlay: '开启 / 暂停自动下滑或定时翻页',
+            cmdToggleLoupe: '开启 / 关闭光学细节放大镜',
+            cmdToggleBookmark: '收藏 / 取消当前页名场面书签',
+            cmdRotatePage: '将当前页顺时针旋转 90°',
+            cmdExportArchive: '打包下载当前话全部高清图 (.{ext})',
+            cmdSavePage: '保存当前页高清原图到本地',
+            cmdToneInk: '调色预设：黑白扫图去灰增强',
+            cmdTonePaper: '调色预设：实体单行本暖纸护眼',
+            cmdToneInvert: '调色预设：暗夜反色黑白漫模式',
+            cmdToneOriginal: '调色预设：还原原图直出',
+            toastToneInk: '已应用：黑白去灰增强',
+            toastTonePaper: '已应用：实体暖纸',
+            toastToneInvert: '已应用：暗夜反色黑白漫',
+            toastToneOriginal: '已恢复原图直出',
+            cmdToggleZen: '进入 / 退出禅模式（隐藏全部悬浮窗）',
+            cmdToggleFullscreen: '切换浏览器全屏沉浸视图',
+            cmdPrevChapter: '跳至上一话',
+            cmdNextChapter: '跳至下一话',
+            cmdRetryFailed: '重试全部加载失败图片',
+            cmdLangAuto: '界面语言：跟随系统 (Auto)',
+            cmdLangEn: '界面语言：English',
+            cmdLangZh: '界面语言：简体中文',
+            cmdExitReader: '退出纯净阅读器，返回漫画柜原版页面',
+            cmdJumpChapter: '跳转章节：{title}',
+            kbdSpa: '零刷新',
+            cmdJumpPage: '直达本话第 {page} 页',
+            cmdJumpPageSub: '{cname} (共 {total} 页)',
+            kbdEnter: '回车',
+
+            // High-frequency Toasts & Reenter Entry
+            toastFavAdded: '已将《{name}》加入追更书架',
+            toastFavRemoved: '已将《{name}》移出追更书架',
+            toastCoverOffsetOn: '封面独立偏移：已开启（第1页单排）',
+            toastCoverOffsetOff: '封面独立偏移：已关闭（从第1页直接双拼）',
+            toastAlreadyFirstChapter: '已经是第一话了',
+            toastAlreadyLatestChapter: '已经是最新一话了',
+            toastZenOn: '已进入纯净禅模式（按 H 或 Esc 恢复界面）',
+            toastZenOff: '已退出禅模式',
+            btnReenterReader: '进入漫画柜大屏沉浸阅读',
+            btnNativeEntry: '⚡ 大屏沉浸阅读',
+
+            // Tampermonkey Menu Commands
+            menuOpenStudio: '🎛 打开阅读工作室设置 (G)',
+            menuOpenLibrary: '📚 打开追更书架与书签 (B)',
+            menuOpenCatalog: '📑 打开全话章节目录 (C)',
+            menuOpenPalette: '🔎 打开全局指令面板 (Ctrl/⌘+K)',
+            menuTogglePure: '⚡ 切换纯净沉浸模式 / 原版网页'
+        })
+    });
+
+    function detectSystemLocale() {
+        const langs = (Array.isArray(navigator.languages) && navigator.languages.length)
+            ? navigator.languages
+            : [navigator.language || navigator.userLanguage || ''];
+        for (const raw of langs) {
+            const tag = String(raw || '').trim().toLowerCase();
+            if (!tag) continue;
+            return tag.startsWith('zh') ? 'zh' : 'en';
+        }
+        return 'en';
+    }
+
+    function resolveUiLocale() {
+        const pref = StoreRef && StoreRef.config ? StoreRef.config.uiLang : 'auto';
+        if (pref === 'en' || pref === 'zh') return pref;
+        return detectSystemLocale();
+    }
+
+    function t(key, vars = null) {
+        const locale = resolveUiLocale();
+        const dict = I18N[locale] || I18N.en;
+        let str = Object.prototype.hasOwnProperty.call(dict, key)
+            ? dict[key]
+            : (Object.prototype.hasOwnProperty.call(I18N.en, key) ? I18N.en[key] : String(key));
+        if (vars && typeof vars === 'object') {
+            for (const [k, v] of Object.entries(vars)) {
+                str = str.replaceAll(`{${k}}`, String(v));
+            }
+        }
+        return str;
+    }
+
     const BACKDROP_THEMES = Object.freeze({
-        obsidian:       { name: '黑曜石',   bg: '#0d0e12', light: false },
-        oled:           { name: '纯黑护眼', bg: '#000000', light: false },
-        slate:          { name: '深空石板', bg: '#161923', light: false },
-        charcoal:       { name: '暖暗炭灰', bg: '#1a1715', light: false },
-        parchment:      { name: '宣纸护眼', bg: '#eae4d7', light: true  },
-        'studio-light': { name: '极简白昼', bg: '#f3f4f7', light: true  }
+        obsidian:       { nameKey: 'themeBackdropObsidian',    bg: '#0d0e12', light: false },
+        oled:           { nameKey: 'themeBackdropOled',        bg: '#000000', light: false },
+        slate:          { nameKey: 'themeBackdropSlate',       bg: '#161923', light: false },
+        charcoal:       { nameKey: 'themeBackdropCharcoal',    bg: '#1a1715', light: false },
+        parchment:      { nameKey: 'themeBackdropParchment',   bg: '#eae4d7', light: true  },
+        'studio-light': { nameKey: 'themeBackdropStudioLight', bg: '#f3f4f7', light: true  }
     });
 
     const ACCENT_THEMES = Object.freeze({
-        emerald: { name: '翡翠绿', hex: '#10b981', soft: 'rgba(16, 185, 129, 0.16)', glow: 'rgba(16, 185, 129, 0.36)', fg: '#03170f' },
-        cobalt:  { name: '极光蓝', hex: '#3b82f6', soft: 'rgba(59, 130, 246, 0.16)', glow: 'rgba(59, 130, 246, 0.38)', fg: '#eff6ff' },
-        amber:   { name: '琥珀金', hex: '#f59e0b', soft: 'rgba(245, 158, 11, 0.16)', glow: 'rgba(245, 158, 11, 0.36)', fg: '#1c1102' },
-        rose:    { name: '绯樱粉', hex: '#f43f5e', soft: 'rgba(244, 63, 94, 0.16)',  glow: 'rgba(244, 63, 94, 0.36)',  fg: '#fff1f2' },
-        violet:  { name: '幻夜紫', hex: '#8b5cf6', soft: 'rgba(139, 92, 246, 0.16)', glow: 'rgba(139, 92, 246, 0.38)', fg: '#f5f3ff' }
+        emerald: { nameKey: 'themeAccentEmerald', hex: '#10b981', soft: 'rgba(16, 185, 129, 0.16)', glow: 'rgba(16, 185, 129, 0.36)', fg: '#03170f' },
+        cobalt:  { nameKey: 'themeAccentCobalt',  hex: '#3b82f6', soft: 'rgba(59, 130, 246, 0.16)', glow: 'rgba(59, 130, 246, 0.38)', fg: '#eff6ff' },
+        amber:   { nameKey: 'themeAccentAmber',   hex: '#f59e0b', soft: 'rgba(245, 158, 11, 0.16)', glow: 'rgba(245, 158, 11, 0.36)', fg: '#1c1102' },
+        rose:    { nameKey: 'themeAccentRose',    hex: '#f43f5e', soft: 'rgba(244, 63, 94, 0.16)',  glow: 'rgba(244, 63, 94, 0.36)',  fg: '#fff1f2' },
+        violet:  { nameKey: 'themeAccentViolet',  hex: '#8b5cf6', soft: 'rgba(139, 92, 246, 0.16)', glow: 'rgba(139, 92, 246, 0.38)', fg: '#f5f3ff' }
     });
 
     const DEFAULT_CDN_NODES = Object.freeze([
@@ -216,7 +1124,8 @@
         clock: [{ tag: 'circle', cx: 12, cy: 12, r: 10 }, 'M12 6v6l4 2'],
         archive: [{ tag: 'rect', x: 2, y: 4, width: 20, height: 5, rx: 1 }, 'M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9', 'M10 13h4'],
         alertTriangle: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01'],
-        externalLink: ['M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6', 'M15 3h6v6', 'M10 14L21 3']
+        externalLink: ['M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6', 'M15 3h6v6', 'M10 14L21 3'],
+        globe: [{ tag: 'circle', cx: 12, cy: 12, r: 10 }, 'M2 12h20', 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z']
     });
 
     function svgIcon(name, size = 16, strokeWidth = 1.9, filled = false) {
@@ -311,13 +1220,13 @@
     function formatRelativeTime(ts) {
         const diff = Math.max(0, Date.now() - (Number(ts) || 0));
         const sec = Math.floor(diff / 1000);
-        if (sec < 60) return '刚刚';
+        if (sec < 60) return t('timeJustNow');
         const min = Math.floor(sec / 60);
-        if (min < 60) return `${min}分钟前`;
+        if (min < 60) return t('timeMinAgo', { n: min });
         const hr = Math.floor(min / 60);
-        if (hr < 24) return `${hr}小时前`;
+        if (hr < 24) return t('timeHourAgo', { n: hr });
         const day = Math.floor(hr / 24);
-        if (day < 30) return `${day}天前`;
+        if (day < 30) return t('timeDayAgo', { n: day });
         const d = new Date(ts);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
@@ -326,17 +1235,18 @@
         const s = Math.max(0, Math.floor(Number(totalSec) || 0));
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
-        if (h > 0) return `${h}小时${m}分`;
-        if (m > 0) return `${m}分钟`;
-        return `${s}秒`;
+        if (h > 0) return t('durHoursMins', { h, m });
+        if (m > 0) return t('durMins', { m });
+        return t('durSecs', { s });
     }
 
     function sanitizeFilename(name) {
-        return String(name || '漫画柜')
+        const fallback = t('defaultFilename');
+        return String(name || fallback)
             .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
             .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 120) || '漫画柜';
+            .slice(0, 120) || fallback;
     }
 
     function safeDecodeSeg(seg) {
@@ -643,8 +1553,8 @@
         return {
             bid: Number(raw.bid) || 0,
             cid: Number(raw.cid) || 0,
-            bname: String(raw.bname || '未知漫画').trim(),
-            cname: String(raw.cname || '当前章节').trim(),
+            bname: String(raw.bname || t('unknownComic')).trim(),
+            cname: String(raw.cname || t('currentChapter')).trim(),
             bpic: String(raw.bpic || ''),
             files: raw.files.map(f => String(f)),
             path: String(raw.path || ''),
@@ -682,7 +1592,7 @@
                         if (parsed) return parsed;
                     }
                 } catch (e) {
-                    console.warn('[漫画柜阅读器] 零 eval 解包异常:', e);
+                    console.warn('[Manhuagui Reader] Zero-eval unpacker error:', e);
                 }
 
                 // 策略 C：极端变体兜底（仅在前两步均失败时尝试）
@@ -742,7 +1652,7 @@
                     chapterRoot = new DOMParser().parseFromString(decodedHtml, 'text/html');
                 }
             } catch (e) {
-                console.warn('[漫画柜阅读器] 加密目录解密失败:', e);
+                console.warn('[Manhuagui Reader] Encrypted catalog decryption failed:', e);
             }
         }
 
@@ -752,7 +1662,7 @@
 
         lists.forEach((listEl, listIdx) => {
             // 寻找分组标题 h4
-            let groupTitle = `列表 ${listIdx + 1}`;
+            let groupTitle = t('catalogFallbackGroup', { n: listIdx + 1 });
             let prev = listEl.previousElementSibling;
             while (prev) {
                 if (prev.tagName === 'H4') {
@@ -785,7 +1695,7 @@
                     const isNew = Boolean(a.querySelector('em.new, .new'));
                     const rawTitle = a.getAttribute('title')
                         || (a.querySelector('span') ? a.querySelector('span').textContent : a.textContent)
-                        || `第 ${cid} 话`;
+                        || t('catalogFallbackChapter', { cid });
                     const cleanTitle = rawTitle.replace(pagesText, '').replace(/\s+/g, ' ').trim();
 
                     items.push({
@@ -946,6 +1856,7 @@
     const hasGMSet = typeof GM_setValue === 'function';
     const hasGMListen = typeof GM_addValueChangeListener === 'function';
     const hasGMMenu = typeof GM_registerMenuCommand === 'function';
+    const hasGMUnregisterMenu = typeof GM_unregisterMenuCommand === 'function';
     const hasGMXhr = typeof GM_xmlhttpRequest === 'function';
 
     function storeGet(key, fallback) {
@@ -982,6 +1893,7 @@
         const cfg = Object.assign({}, DEFAULT_CONFIG);
 
         cfg.enabled = typeof src.enabled === 'boolean' ? src.enabled : DEFAULT_CONFIG.enabled;
+        cfg.uiLang = VALID_UI_LANGS.has(src.uiLang) ? src.uiLang : DEFAULT_CONFIG.uiLang;
         cfg.mode = VALID_MODES.has(src.mode) ? src.mode : DEFAULT_CONFIG.mode;
         cfg.widthPercent = Math.round(clamp(src.widthPercent ?? DEFAULT_CONFIG.widthPercent, 30, 100));
         cfg.fitMode = VALID_FITS.has(src.fitMode) ? src.fitMode : DEFAULT_CONFIG.fitMode;
@@ -1055,7 +1967,7 @@
         } catch (_) { /* ignore */ }
         storeSet(KEYS.MIGRATED_V4, true);
         if (didMigrate) {
-            console.info('[漫画柜阅读器] 已无损迁移 v4.0 阅读配置');
+            console.info('[Manhuagui Reader] Losslessly migrated v4.0 reading configuration');
         }
     }
 
@@ -1166,7 +2078,7 @@
             const ck = String(cid);
             const prev = this.history[bk] || {
                 bid: Number(bid),
-                bname: bname || '未知漫画',
+                bname: bname || t('unknownComic'),
                 cover: '',
                 favorited: false,
                 readCids: [],
@@ -1218,7 +2130,7 @@
             if (!this.history[bk]) {
                 this.history[bk] = {
                     bid: Number(bid),
-                    bname: meta.bname || '未知漫画',
+                    bname: meta.bname || t('unknownComic'),
                     cover: meta.cover || '',
                     lastCid: Number(meta.cid) || 0,
                     lastCname: meta.cname || '',
@@ -1333,7 +2245,7 @@
 
         importAllData(jsonText) {
             const data = JSON.parse(jsonText);
-            if (!data || typeof data !== 'object') throw new Error('无效的 JSON 备份格式');
+            if (!data || typeof data !== 'object') throw new Error(t('errInvalidBackupJson'));
             if (data.config) {
                 this.config = sanitizeConfig(data.config);
                 storeSet(KEYS.CONFIG, this.config);
@@ -1362,6 +2274,8 @@
             return true;
         }
     };
+
+    StoreRef = Store;
 
     /* =========================================================================
      * 5. 智能 CDN 测速路由器（EMA 延迟评分 + 熔断冷却 + GM_xhr Referer 兜底）
@@ -1455,7 +2369,7 @@
     function fetchBinaryWithReferer(url, timeoutMs = 15000) {
         return new Promise((resolve, reject) => {
             if (!hasGMXhr) {
-                reject(new Error('当前油猴环境未启用 GM_xmlhttpRequest'));
+                reject(new Error(t('errNoGmXhr')));
                 return;
             }
             GM_xmlhttpRequest({
@@ -1475,11 +2389,11 @@
                             contentType: ctMatch ? ctMatch[1].trim() : 'image/webp'
                         });
                     } else {
-                        reject(new Error(`请求失败 (状态码 ${res.status || 0})`));
+                        reject(new Error(t('errHttpStatus', { status: res.status || 0 })));
                     }
                 },
-                onerror: () => reject(new Error('网络异常')),
-                ontimeout: () => reject(new Error('请求超时'))
+                onerror: () => reject(new Error(t('errNetwork'))),
+                ontimeout: () => reject(new Error(t('errTimeout')))
             });
         });
     }
@@ -3518,7 +4432,7 @@
 
                 // 3) 瀑布流反向滚轮自动暂停自动滚屏
                 if (!this.isPagedMode() && this.autoScrollRaf && Store.config.pauseScrollOnWheel && e.deltaY < -18) {
-                    this.stopAutoPlay(false, '检测到向上回看，已暂停自动下滑');
+                    this.stopAutoPlay(false, t('toastWheelPauseScroll'));
                     return;
                 }
 
@@ -3653,12 +4567,12 @@
             this.hooks.onStateChange();
 
             const labels = {
-                vertical: '条漫瀑布流模式',
-                single: '日式单页精读模式',
-                'double-rtl': '日漫双页 · 右开模式',
-                'double-ltr': '双页 · 左开模式'
+                vertical: t('modeLabelVertical'),
+                single: t('modeLabelSingle'),
+                'double-rtl': t('modeLabelDoubleRtl'),
+                'double-ltr': t('modeLabelDoubleLtr')
             };
-            this.hooks.onToast(`已切换：${labels[newMode] || newMode}`);
+            this.hooks.onToast(t('toastModeSwitched', { mode: labels[newMode] || newMode }));
         }
 
         /* ----- 同帧视觉锚点缩放（瀑布流） & 光标锚点缩放（单/双页） ----- */
@@ -3686,7 +4600,7 @@
             }
 
             this.hooks.onStateChange();
-            if (notify) this.hooks.onToast(`画面栏宽 ${clamped}%`, null, null, 1100);
+            if (notify) this.hooks.onToast(t('toastWidthPercent', { n: clamped }), null, null, 1100);
         }
 
         setPagedZoom(newZoom, clientX = null, clientY = null, notify = false) {
@@ -3708,7 +4622,7 @@
             }
             this.pagedZoom = clamped;
             this._applyPagedTransform();
-            if (notify) this.hooks.onToast(`画面缩放 ${Math.round(clamped * 100)}%（双击还原）`, null, null, 1100);
+            if (notify) this.hooks.onToast(t('toastPagedZoom', { pct: Math.round(clamped * 100) }), null, null, 1100);
         }
 
         resetPagedZoom(notify = false) {
@@ -3716,7 +4630,7 @@
             this.panX = 0;
             this.panY = 0;
             this._applyPagedTransform();
-            if (notify) this.hooks.onToast('已还原 100% 原始视图', null, null, 1000);
+            if (notify) this.hooks.onToast(t('toastZoomReset'), null, null, 1000);
         }
 
         _applyPagedTransform() {
@@ -3748,10 +4662,10 @@
             this.loupePinned = !this.loupePinned;
             if (this.isLoupeActive()) {
                 this._updateLoupeAt(this.lastPointerX, this.lastPointerY);
-                this.hooks.onToast(`光学放大镜已开启（滚轮调节倍率，按 Z 关闭）`, null, null, 1800);
+                this.hooks.onToast(t('toastLoupeOn'), null, null, 1800);
             } else {
                 this.loupeEl.classList.remove('active');
-                this.hooks.onToast('光学放大镜已关闭', null, null, 1100);
+                this.hooks.onToast(t('toastLoupeOff'), null, null, 1100);
             }
             this.hooks.onStateChange();
         }
@@ -3821,7 +4735,7 @@
             const divider = el('div', { className: 'chapter-divider' },
                 el('span', { className: 'chapter-divider-title', text: `${cInfo.bname} · ${cInfo.cname}` }),
                 el('div', { className: 'chapter-divider-right' },
-                    el('span', { className: 'chapter-pill-meta mono', text: `共 ${cInfo.files.length} 页` })
+                    el('span', { className: 'chapter-pill-meta mono', text: t('chapterPageCount', { n: cInfo.files.length }) })
                 )
             );
             section.appendChild(divider);
@@ -3837,7 +4751,7 @@
                     className: 'page-wrap',
                     dataset: { globalIdx, cid: cInfo.cid, pageNum: i + 1 }
                 });
-                wrap.appendChild(this._buildPlaceholder(`${cInfo.cname} · 第 ${i + 1} / ${total} 页`));
+                wrap.appendChild(this._buildPlaceholder(t('pageLoadingLabel', { cname: cInfo.cname, page: i + 1, total })));
                 list.appendChild(wrap);
 
                 const filePath = encodeImagePath(cInfo.path + cInfo.files[i]);
@@ -3879,7 +4793,7 @@
                 this._setActiveIndex(0, true);
                 if (this.isPagedMode()) this.renderCurrentSpread();
             } else {
-                this.hooks.onToast(`已无缝载入：${cInfo.cname}（共 ${total} 页）`);
+                this.hooks.onToast(t('toastChapterAppended', { cname: cInfo.cname, total }));
                 this.hooks.onStateChange();
             }
             this.pumpPreloadQueue();
@@ -3887,7 +4801,7 @@
 
         _buildPlaceholder(labelText, isError = false, onRetry = null) {
             if (isError) {
-                const btn = el('button', { className: 'retry-btn', type: 'button', text: '重新加载本页' });
+                const btn = el('button', { className: 'retry-btn', type: 'button', text: t('btnReloadPage') });
                 if (onRetry) btn.addEventListener('click', onRetry);
                 return el('div', { className: 'page-placeholder' },
                     svgIcon('alertTriangle', 22),
@@ -3905,7 +4819,9 @@
             const frag = document.createDocumentFragment();
 
             // 左上标签（页码 + 跨页提示）
-            const tagText = rec.isSpread ? `第 ${rec.pageNum} 页 · 跨页宽幅` : `第 ${rec.pageNum} / ${rec.totalPages} 页`;
+            const tagText = rec.isSpread
+                ? t('pageTagSpread', { page: rec.pageNum })
+                : t('pageTagNormal', { page: rec.pageNum, total: rec.totalPages });
             frag.appendChild(el('div', { className: 'page-tag-badge mono', text: tagText }));
 
             // 右上轻量快捷动作栏
@@ -3913,7 +4829,7 @@
             const bmBtn = el('button', {
                 className: `mini-act-btn${isBm ? ' gold' : ''}`,
                 type: 'button',
-                title: isBm ? '取消名场面书签' : '收藏本页书签',
+                title: isBm ? t('tipRemoveBookmark') : t('tipAddBookmark'),
                 onClick: (e) => {
                     e.stopPropagation();
                     this.toggleBookmarkForRecord(rec);
@@ -3923,7 +4839,7 @@
             const rotBtn = el('button', {
                 className: 'mini-act-btn',
                 type: 'button',
-                title: '顺时针旋转 90° (R)',
+                title: t('tipRotate90'),
                 onClick: (e) => {
                     e.stopPropagation();
                     this.rotateRecord(rec, 90);
@@ -3933,7 +4849,7 @@
             const spreadBtn = el('button', {
                 className: `mini-act-btn${rec.isSpread ? ' active' : ''}`,
                 type: 'button',
-                title: '切换本页跨页/单页识别',
+                title: t('tipToggleSpread'),
                 onClick: (e) => {
                     e.stopPropagation();
                     this.toggleRecordSpreadOverride(rec);
@@ -3943,7 +4859,7 @@
             const saveBtn = el('button', {
                 className: 'mini-act-btn',
                 type: 'button',
-                title: '保存本页高清原图',
+                title: t('tipSaveOriginalPage'),
                 onClick: (e) => {
                     e.stopPropagation();
                     this.downloadSinglePage(rec);
@@ -3953,7 +4869,7 @@
             const reloadBtn = el('button', {
                 className: 'mini-act-btn',
                 type: 'button',
-                title: '切换节点重载本页',
+                title: t('tipReloadSwitchCdn'),
                 onClick: (e) => {
                     e.stopPropagation();
                     this.retrySingleRecord(rec, true);
@@ -3962,6 +4878,40 @@
 
             frag.appendChild(el('div', { className: 'page-hover-bar' }, bmBtn, rotBtn, spreadBtn, saveBtn, reloadBtn));
             return frag;
+        }
+
+        refreshLocalizedDom() {
+            this.chaptersContainer.querySelectorAll('.chapter-section').forEach((sec) => {
+                const metaEl = sec.querySelector('.chapter-pill-meta');
+                if (metaEl && sec.dataset.total) {
+                    metaEl.textContent = t('chapterPageCount', { n: sec.dataset.total });
+                }
+            });
+            for (const rec of this.pageRecords) {
+                if (!rec.wrapEl) continue;
+                if (rec.status === 'loaded') {
+                    rec.wrapEl.querySelectorAll('.page-tag-badge, .page-hover-bar').forEach(n => n.remove());
+                    rec.wrapEl.appendChild(this._buildPageOverlayControls(rec));
+                } else if (rec.status === 'error') {
+                    clearNode(rec.wrapEl);
+                    rec.wrapEl.appendChild(this._buildPlaceholder(
+                        t('pageLoadFailedAllNodes', { page: rec.pageNum }),
+                        true,
+                        () => this.retrySingleRecord(rec, true)
+                    ));
+                } else if (rec.status === 'idle' || rec.status === 'loading') {
+                    clearNode(rec.wrapEl);
+                    rec.wrapEl.appendChild(this._buildPlaceholder(
+                        t('pageLoadingLabel', { cname: rec.cname, page: rec.pageNum, total: rec.totalPages })
+                    ));
+                }
+            }
+            if (this.isPagedMode()) {
+                this.renderCurrentSpread();
+            }
+            if (this.lastAppendedChapter) {
+                this.updateBottomNav(this.lastAppendedChapter);
+            }
         }
 
         _mountLoadedImageIntoVerticalWrap(rec) {
@@ -4002,7 +4952,7 @@
                 this.recomputeSpreads(this.activeGlobalIdx);
                 this.renderCurrentSpread();
             }
-            this.hooks.onToast(`第 ${rec.pageNum} 页已旋转至 ${rec.rotation}°`, null, null, 1100);
+            this.hooks.onToast(t('toastPageRotated', { page: rec.pageNum, deg: rec.rotation }), null, null, 1100);
         }
 
         toggleRecordSpreadOverride(rec) {
@@ -4018,7 +4968,12 @@
                 this.recomputeSpreads(this.activeGlobalIdx);
                 this.renderCurrentSpread();
             }
-            this.hooks.onToast(rec.isSpread ? `第 ${rec.pageNum} 页已锁定为跨页宽图` : `第 ${rec.pageNum} 页已锁定为标准单页`, null, null, 1400);
+            this.hooks.onToast(
+                rec.isSpread ? t('toastLockedSpread', { page: rec.pageNum }) : t('toastLockedSingle', { page: rec.pageNum }),
+                null,
+                null,
+                1400
+            );
         }
 
         toggleBookmarkForRecord(rec) {
@@ -4036,7 +4991,14 @@
             if (this.isPagedMode()) this.renderCurrentSpread();
             this.hooks.onMinimapUpdate();
             this.hooks.onStateChange();
-            this.hooks.onToast(res.added ? `已收藏书签：${rec.cname} · 第 ${rec.pageNum} 页` : `已移除第 ${rec.pageNum} 页书签`, null, null, 1600);
+            this.hooks.onToast(
+                res.added
+                    ? t('toastBookmarkAdded', { cname: rec.cname, page: rec.pageNum })
+                    : t('toastBookmarkRemoved', { page: rec.pageNum }),
+                null,
+                null,
+                1600
+            );
         }
 
         /* ----- 双页/单页配对与舞台渲染 ----- */
@@ -4076,7 +5038,7 @@
                     const img = document.createElement('img');
                     img.className = 'paged-img';
                     img.decoding = 'async';
-                    img.alt = `${rec.cname} 第${rec.pageNum}页`;
+                    img.alt = `${rec.cname} P${rec.pageNum}`;
                     img.src = rec.loadedSrc;
                     const rot = ((rec.rotation || 0) % 360 + 360) % 360;
                     if (rot !== 0) {
@@ -4086,9 +5048,9 @@
                     slot.appendChild(img);
                     slot.appendChild(this._buildPageOverlayControls(rec));
                 } else if (rec.status === 'error') {
-                    slot.appendChild(this._buildPlaceholder(`第 ${rec.pageNum} 页加载失败`, true, () => this.retrySingleRecord(rec, true)));
+                    slot.appendChild(this._buildPlaceholder(t('pageLoadFailedShort', { page: rec.pageNum }), true, () => this.retrySingleRecord(rec, true)));
                 } else {
-                    slot.appendChild(this._buildPlaceholder(`正在加载 ${rec.cname} · 第 ${rec.pageNum} 页...`));
+                    slot.appendChild(this._buildPlaceholder(t('pageLoadingSpread', { cname: rec.cname, page: rec.pageNum })));
                     if (rec.status === 'idle' || rec.status === 'evicted') {
                         this.pumpPreloadQueue();
                     }
@@ -4110,29 +5072,29 @@
             if (spreadIdx < 0) {
                 const curRec = this.pageRecords[this.activeGlobalIdx];
                 if (curRec && curRec.chapterState.prevId > 0) {
-                    this.hooks.onToast('已是本话第 1 页', '跳至上一话', () => {
+                    this.hooks.onToast(t('toastFirstPageOfChapter'), t('actPrevChapter'), () => {
                         this.navigateToChapter(`/comic/${curRec.bid}/${curRec.chapterState.prevId}.html`);
                     }, 3200);
                 } else {
-                    this.hooks.onToast('已经是第一页了', null, null, 1200);
+                    this.hooks.onToast(t('toastAlreadyFirstPage'), null, null, 1200);
                 }
                 return;
             }
             if (spreadIdx >= this.spreads.length) {
                 if (Store.config.infiniteNext && this.lastAppendedChapter && this.lastAppendedChapter.nextId > 0) {
-                    this.hooks.onToast('正在无缝载入下一话...', null, null, 1800);
+                    this.hooks.onToast(t('toastLoadingNextChapter'), null, null, 1800);
                     this.fetchAndAppendNextChapter().then((appended) => {
                         if (appended && spreadIdx < this.spreads.length) {
                             this.goToSpread(spreadIdx);
                         }
                     });
                 } else if (this.lastAppendedChapter && this.lastAppendedChapter.nextId > 0) {
-                    this.hooks.onToast('已到本话最后一页', '下一话 →', () => {
+                    this.hooks.onToast(t('toastLastPageOfChapter'), t('actNextChapterArrow'), () => {
                         this.navigateToChapter(`/comic/${this.lastAppendedChapter.bid}/${this.lastAppendedChapter.nextId}.html`);
                     }, 3600);
                 } else {
                     this.stopAutoPlay(true);
-                    this.hooks.onToast('已阅读至最新一话末尾', null, null, 1800);
+                    this.hooks.onToast(t('toastReachedLatestEnd'), null, null, 1800);
                 }
                 return;
             }
@@ -4324,7 +5286,7 @@
                         return true;
                     }
                 } catch (e) {
-                    console.warn('[漫画柜阅读器] 章节签名续期失败:', e);
+                    console.warn('[Manhuagui Reader] Chapter token renewal failed:', e);
                 } finally {
                     chapterState.refreshPromise = null;
                 }
@@ -4408,7 +5370,7 @@
                         const refreshed = await this.refreshChapterToken(ch, false);
                         if (epoch !== this.stageEpoch) { resolve(); return; }
                         if (refreshed) {
-                            this.hooks.onToast(`${ch.cname} 防盗链签名已自动续期，正在重试...`, null, null, 2000);
+                            this.hooks.onToast(t('toastTokenAutoRenewed', { cname: ch.cname }), null, null, 2000);
                         }
                     }
 
@@ -4469,7 +5431,7 @@
             rec.status = 'error';
             clearNode(rec.wrapEl);
             rec.wrapEl.appendChild(this._buildPlaceholder(
-                `第 ${rec.pageNum} 页加载失败（已轮询全节点）`,
+                t('pageLoadFailedAllNodes', { page: rec.pageNum }),
                 true,
                 () => this.retrySingleRecord(rec, true)
             ));
@@ -4495,7 +5457,7 @@
             rec.status = 'loading';
             clearNode(rec.wrapEl);
             rec.wrapEl.classList.remove('loaded');
-            rec.wrapEl.appendChild(this._buildPlaceholder(`正在重试第 ${rec.pageNum} 页...`));
+            rec.wrapEl.appendChild(this._buildPlaceholder(t('pageRetrying', { page: rec.pageNum })));
             if (this.isPagedMode()) this.renderCurrentSpread();
             this.hooks.onMinimapUpdate();
             this.hooks.onStateChange();
@@ -4508,11 +5470,11 @@
         retryAllFailed() {
             const failed = this.pageRecords.filter(r => r.status === 'error');
             if (!failed.length) {
-                this.hooks.onToast('当前没有加载失败的页面');
+                this.hooks.onToast(t('toastNoFailedPages'));
                 return;
             }
             failed.forEach(r => this.retrySingleRecord(r, true));
-            this.hooks.onToast(`正在重试 ${failed.length} 张失败图片...`);
+            this.hooks.onToast(t('toastRetryingFailed', { n: failed.length }));
         }
 
         _scheduleMemoryReclaim() {
@@ -4558,11 +5520,11 @@
             const myEpoch = this.stageEpoch;
             this.isFetchingNextChapter = true;
             const nextUrl = `/comic/${this.lastAppendedChapter.bid}/${nextCid}.html`;
-            this.infiniteHintEl.textContent = '正在后台无缝预载下一话...';
+            this.infiniteHintEl.textContent = t('hintPreloadingNext');
 
             try {
                 const resp = await fetch(nextUrl, { credentials: 'same-origin' });
-                if (!resp.ok) throw new Error(`状态码 ${resp.status}`);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const html = await resp.text();
                 if (myEpoch !== this.stageEpoch) return false;
                 const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -4571,12 +5533,12 @@
                     this.appendChapter(nextData, nextUrl, false);
                     return true;
                 }
-                this.infiniteHintEl.textContent = '下一话解析受限，请点击上方按钮手动切换';
+                this.infiniteHintEl.textContent = t('hintNextParseLimited');
                 return false;
             } catch (e) {
-                console.warn('[漫画柜阅读器] 无缝续章异常:', e);
+                console.warn('[Manhuagui Reader] Seamless next chapter fetch failed:', e);
                 if (myEpoch === this.stageEpoch) {
-                    this.infiniteHintEl.textContent = '续章网络异常，请点击“下一话”按钮手动跳转';
+                    this.infiniteHintEl.textContent = t('hintNextNetError');
                 }
                 return false;
             } finally {
@@ -4594,7 +5556,7 @@
                 const existing = this.pageRecords.find(r => r.cid === cidMatch[1] && r.pageNum === Math.max(1, Number(targetPage) || 1));
                 if (existing) {
                     this.jumpToGlobalIndex(existing.globalIdx, false);
-                    this.hooks.onToast(`已跳转：${existing.cname} · 第 ${existing.pageNum} 页`);
+                    this.hooks.onToast(t('toastJumpedTo', { cname: existing.cname, page: existing.pageNum }));
                     return;
                 }
             }
@@ -4604,10 +5566,10 @@
                 return;
             }
 
-            this.hooks.onToast('正在零刷新载入章节...', null, null, 2000);
+            this.hooks.onToast(t('toastSpaLoadingChapter'), null, null, 2000);
             try {
                 const resp = await fetch(safeUrl, { credentials: 'same-origin' });
-                if (!resp.ok) throw new Error(`状态码 ${resp.status}`);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const html = await resp.text();
                 const doc = new DOMParser().parseFromString(html, 'text/html');
                 const nextData = extractChapterData(doc);
@@ -4617,7 +5579,7 @@
                 }
                 this._resetStageForNewChapter(nextData, safeUrl, targetPage, pushHistory);
             } catch (e) {
-                console.warn('[漫画柜阅读器] 零刷新切章失败，回退常规跳转:', e);
+                console.warn('[Manhuagui Reader] SPA chapter navigation failed, falling back to full navigation:', e);
                 location.href = safeUrl;
             }
         }
@@ -4666,8 +5628,8 @@
             } else if (savedPage > 1 && savedPage <= chapterData.files.length) {
                 setTimeout(() => {
                     this.hooks.onToast(
-                        `上次读到第 ${savedPage} 页`,
-                        '继续阅读',
+                        t('toastResumePage', { page: savedPage }),
+                        t('actResumeReading'),
                         () => this.jumpToGlobalIndex(savedPage - 1, false),
                         6000
                     );
@@ -4695,7 +5657,7 @@
                 this.hooks.onCatalogLoaded(parsed);
                 return parsed;
             } catch (e) {
-                console.warn('[漫画柜阅读器] 目录获取失败:', e);
+                console.warn('[Manhuagui Reader] Catalog fetch failed:', e);
                 return null;
             }
         }
@@ -4711,31 +5673,31 @@
                     className: 'nav-btn',
                     type: 'button',
                     onClick: () => this.navigateToChapter(prevUrl)
-                }, svgIcon('chevronLeft', 15), '上一话');
+                }, svgIcon('chevronLeft', 15), t('btnPrevChapter'));
                 this.manualNavEl.appendChild(btn);
             }
             this.manualNavEl.appendChild(el('button', {
                 className: 'nav-btn',
                 type: 'button',
                 onClick: () => this.hooks.onOpenCatalog()
-            }, svgIcon('list', 15), '全话目录'));
+            }, svgIcon('list', 15), t('btnFullCatalog')));
             this.manualNavEl.appendChild(el('a', {
                 className: 'nav-btn',
                 href: catalogUrl
-            }, svgIcon('externalLink', 14), '作品主页'));
+            }, svgIcon('externalLink', 14), t('btnComicHome')));
 
             if (nextUrl) {
                 const btn = el('button', {
                     className: 'nav-btn',
                     type: 'button',
                     onClick: () => this.navigateToChapter(nextUrl)
-                }, '下一话', svgIcon('chevronRight', 15));
+                }, t('btnNextChapter'), svgIcon('chevronRight', 15));
                 this.manualNavEl.appendChild(btn);
             }
 
             this.infiniteHintEl.textContent = nextUrl
-                ? (Store.config.infiniteNext ? '无限续章已就绪 · 滑近底部自动无缝拼接下一话' : '已到达本话末尾')
-                : '已是最新一话';
+                ? (Store.config.infiniteNext ? t('hintInfiniteReady') : t('hintEndOfChapter'))
+                : t('hintLatestChapter');
         }
 
         /* ----- Delta-Time 亚像素自动滚屏 + 单页/双页定时自动翻页 ----- */
@@ -4764,7 +5726,7 @@
                     }
                     this.hooks.onStateChange();
                 }, 1000);
-                this.hooks.onToast(`定时自动翻页已开启 · 每 ${sec} 秒翻页`, null, null, 1400);
+                this.hooks.onToast(t('toastAutoFlipOn', { sec }), null, null, 1400);
             } else {
                 this.lastAutoFrameTs = 0;
                 this.scrollRemainder = 0;
@@ -4785,14 +5747,14 @@
                             !Store.config.infiniteNext &&
                             this.viewportEl.scrollTop + this.viewportEl.clientHeight >= this.viewportEl.scrollHeight - 2
                         ) {
-                            this.stopAutoPlay(false, '已滑至本话底部，自动下滑已结束');
+                            this.stopAutoPlay(false, t('toastAutoScrollBottom'));
                             return;
                         }
                     }
                     this.autoScrollRaf = requestAnimationFrame(tick);
                 };
                 this.autoScrollRaf = requestAnimationFrame(tick);
-                this.hooks.onToast(`自动下滑中 · 速度 ${Store.config.autoScrollSpeed}（空格暂停）`, null, null, 1300);
+                this.hooks.onToast(t('toastAutoScrollOn', { speed: Store.config.autoScrollSpeed }), null, null, 1300);
             }
             this.hooks.onStateChange();
         }
@@ -4811,7 +5773,7 @@
             this.scrollRemainder = 0;
             if (wasRunning) {
                 this.hooks.onStateChange();
-                if (!silent) this.hooks.onToast(customMsg || '已暂停自动播放', null, null, 1100);
+                if (!silent) this.hooks.onToast(customMsg || t('toastAutoPlayPaused'), null, null, 1100);
             }
         }
 
@@ -4826,7 +5788,7 @@
                     lastErr = e;
                 }
             }
-            throw lastErr || new Error('所有节点拉取失败');
+            throw lastErr || new Error(t('errAllNodesFailed'));
         }
 
         _triggerBlobDownload(blob, filename) {
@@ -4845,29 +5807,29 @@
         async downloadSinglePage(rec = this.pageRecords[this.activeGlobalIdx]) {
             if (!rec) return;
             if (!hasGMXhr) {
-                this.hooks.onToast('保存图片需授权 GM_xmlhttpRequest');
+                this.hooks.onToast(t('toastSaveNeedsXhr'));
                 return;
             }
-            this.hooks.onToast(`正在提取第 ${rec.pageNum} 页原图...`, null, null, 1600);
+            this.hooks.onToast(t('toastFetchingPage', { page: rec.pageNum }), null, null, 1600);
             try {
                 const { buffer, contentType } = await this._fetchRecordBytes(rec);
                 const ext = inferImageExt(rec.filename, contentType);
                 const pad = String(rec.pageNum).padStart(3, '0');
-                const fname = `${sanitizeFilename(rec.bname)} - ${sanitizeFilename(rec.cname)} - 第${pad}页.${ext}`;
+                const fname = `${sanitizeFilename(rec.bname)} - ${sanitizeFilename(rec.cname)} - ${t('filePageSuffix', { pad })}.${ext}`;
                 this._triggerBlobDownload(new Blob([buffer], { type: contentType }), fname);
-                this.hooks.onToast(`已保存第 ${rec.pageNum} 页原图 (.${ext})`, null, null, 1800);
+                this.hooks.onToast(t('toastPageSaved', { page: rec.pageNum, ext }), null, null, 1800);
             } catch (e) {
-                this.hooks.onToast(`第 ${rec.pageNum} 页下载失败：${e.message || '网络异常'}`);
+                this.hooks.onToast(t('toastPageSaveFailed', { page: rec.pageNum, err: e.message || t('errNetwork') }));
             }
         }
 
         async exportCurrentChapterArchive() {
             if (this.isExporting) {
-                this.hooks.onToast('已有章节打包任务正在进行中');
+                this.hooks.onToast(t('toastExportBusy'));
                 return;
             }
             if (!hasGMXhr) {
-                this.hooks.onToast('章节打包下载需要油猴 GM_xmlhttpRequest 权限');
+                this.hooks.onToast(t('toastExportNeedsXhr'));
                 return;
             }
             const cur = this.pageRecords[this.activeGlobalIdx];
@@ -4896,7 +5858,7 @@
                     label
                 });
             };
-            notify('准备拉取图片...');
+            notify(t('exportPreparing'));
 
             const worker = async () => {
                 while (cursor < total && !this.exportCancelFlag) {
@@ -4912,7 +5874,7 @@
                         failCount++;
                     } finally {
                         doneCount++;
-                        notify(`正在拉取 ${doneCount} / ${total} 页 (${(totalBytes / 1048576).toFixed(1)} MB)`);
+                        notify(t('exportProgress', { done: doneCount, total, mb: (totalBytes / 1048576).toFixed(1) }));
                     }
                 }
             };
@@ -4924,7 +5886,7 @@
             if (this.exportCancelFlag) {
                 this.isExporting = false;
                 this.hooks.onExportProgress({ active: false });
-                this.hooks.onToast('已取消章节打包任务');
+                this.hooks.onToast(t('toastExportCancelled'));
                 return;
             }
 
@@ -4932,11 +5894,11 @@
             if (!validEntries.length) {
                 this.isExporting = false;
                 this.hooks.onExportProgress({ active: false });
-                this.hooks.onToast('章节图片拉取失败，无法生成归档');
+                this.hooks.onToast(t('toastExportFailedEmpty'));
                 return;
             }
 
-            notify('正在无损封装 ZIP/CBZ...');
+            notify(t('exportPacking'));
             try {
                 const zipBlob = createStoreZip(validEntries);
                 const ext = Store.config.archiveExt || 'zip';
@@ -4944,14 +5906,14 @@
                 this._triggerBlobDownload(zipBlob, filename);
                 this.hooks.onToast(
                     failCount > 0
-                        ? `导出完成（成功 ${validEntries.length} 页，失败 ${failCount} 页）`
-                        : `已导出完整章节：${filename}`,
+                        ? t('toastExportPartial', { ok: validEntries.length, fail: failCount })
+                        : t('toastExportDone', { filename }),
                     null,
                     null,
                     3200
                 );
             } catch (e) {
-                this.hooks.onToast(`归档封装失败：${e.message || e}`);
+                this.hooks.onToast(t('toastExportPackError', { err: e.message || e }));
             } finally {
                 this.isExporting = false;
                 this.hooks.onExportProgress({ active: false });
@@ -5021,6 +5983,8 @@
             this.toastTimer = null;
             this.hudSleepTimer = null;
             this.lastMinimapCid = '';
+            this.menuCommandIds = [];
+            this.lastResolvedLocale = resolveUiLocale();
 
             this._bindCoreHooks();
             this._buildChrome();
@@ -5071,98 +6035,102 @@
             this.tbTitleBtn = el('button', {
                 className: 'tb-title-btn',
                 type: 'button',
-                title: '打开全话目录 (C)',
+                title: t('tipOpenCatalog'),
                 onClick: () => this.setCatalogOpen(!this.catalogOpen)
             }, svgIcon('list', 15), this.tbBookEl, el('span', { className: 'tb-sep', text: '/' }), this.tbChapEl);
 
             this.tbFavBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '加入 / 移出追更书架',
+                title: t('tipToggleFavorite'),
                 onClick: () => this._toggleFavoriteCurrentComic()
             }, svgIcon('star', 15));
 
             this.tbPrevChapBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '上一话 ([)',
+                title: t('tipPrevChapter'),
                 onClick: () => this._jumpPrevChapter()
             }, svgIcon('chevronsLeft', 16));
 
             this.tbNextChapBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '下一话 (])',
+                title: t('tipNextChapter'),
                 onClick: () => this._jumpNextChapter()
             }, svgIcon('chevronsRight', 16));
 
             // 中央四模式切换
             this.modeBtns = new Map();
+            this.modeBtnEntries = [];
             const modeDefs = [
-                { id: 'vertical', label: '瀑布流', icon: 'scrollVert', key: '1' },
-                { id: 'single', label: '单页', icon: 'singlePage', key: '2' },
-                { id: 'double-rtl', label: '双页右开', icon: 'doublePage', key: '3' },
-                { id: 'double-ltr', label: '双页左开', icon: 'bookOpen', key: '4' }
+                { id: 'vertical', labelKey: 'modeShortVertical', icon: 'scrollVert', key: '1' },
+                { id: 'single', labelKey: 'modeShortSingle', icon: 'singlePage', key: '2' },
+                { id: 'double-rtl', labelKey: 'modeShortDoubleRtl', icon: 'doublePage', key: '3' },
+                { id: 'double-ltr', labelKey: 'modeShortDoubleLtr', icon: 'bookOpen', key: '4' }
             ];
             const modeSeg = el('div', { className: 'mode-seg' });
             modeDefs.forEach((m) => {
+                const labelText = t(m.labelKey);
+                const labelEl = el('span', { text: labelText });
                 const btn = el('button', {
                     className: 'mode-seg-btn',
                     type: 'button',
-                    title: `${m.label} (快捷键 ${m.key})`,
+                    title: t('tipModeShortcut', { label: labelText, key: m.key }),
                     onClick: () => this.core.setReadingMode(m.id, this._getActiveScopeBid())
-                }, svgIcon(m.icon, 13), m.label);
+                }, svgIcon(m.icon, 13), labelEl);
                 this.modeBtns.set(m.id, btn);
+                this.modeBtnEntries.push({ id: m.id, btn, labelEl, labelKey: m.labelKey, key: m.key });
                 modeSeg.appendChild(btn);
             });
 
             this.tbOffsetBtn = el('button', {
                 className: 'hud-chip-btn',
                 type: 'button',
-                title: '封面独立偏移校正，用于对齐双页跨图 (O)',
+                title: t('tipCoverOffset'),
                 onClick: () => this._toggleCoverOffset()
-            }, '封面偏移');
+            }, t('btnCoverSolo'));
 
             // 顶栏右侧动作区
             this.tbPaletteBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '全局指令面板 (Cmd/Ctrl + K)',
+                title: t('tipPalette'),
                 onClick: () => this.setPaletteOpen(true)
             }, svgIcon('command', 15));
 
             this.tbOverviewBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '本话缩略图总览 (M)',
+                title: t('tipOverview'),
                 onClick: () => this.setOverviewOpen(!this.overviewOpen)
             }, svgIcon('grid', 15));
 
             this.tbLibraryBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '追更书架 / 历史 / 书签 (B)',
+                title: t('tipLibrary'),
                 onClick: () => this.setLibraryOpen(true)
             }, svgIcon('library', 15));
 
             this.tbArchiveBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '打包下载本话全部高清图 (ZIP/CBZ)',
+                title: t('tipExportArchive'),
                 onClick: () => this.core.exportCurrentChapterArchive()
             }, svgIcon('archive', 15));
 
             this.tbFullBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '切换全屏 (F)',
+                title: t('tipFullscreen'),
                 onClick: () => this.toggleFullscreen()
             }, svgIcon('maximize', 15));
 
             this.tbExitBtn = el('button', {
                 className: 'icon-btn danger',
                 type: 'button',
-                title: '退出纯净阅读器，返回原版网页',
+                title: t('tipExitReader'),
                 onClick: () => this.togglePureMode(false)
             }, svgIcon('logOut', 15));
 
@@ -5200,7 +6168,7 @@
             // 3. 左侧页码导览舱
             this.dockProgressEl = el('div', { className: 'dock-head mono', text: '1/1' });
             this.dockPagesEl = el('div', { id: 'dock-pages' });
-            this.leftDockEl = el('aside', { id: 'left-dock', title: '点击页码精准直达' },
+            this.leftDockEl = el('aside', { id: 'left-dock', title: t('tipMinimapJump') },
                 this.dockProgressEl,
                 this.dockPagesEl
             );
@@ -5211,7 +6179,7 @@
                 id: 'hud-page-badge',
                 className: 'mono',
                 type: 'button',
-                title: '点击打开缩略图总览 (M)',
+                title: t('tipHudOverview'),
                 onClick: () => this.setOverviewOpen(!this.overviewOpen)
             }, '1 / 1');
 
@@ -5221,7 +6189,7 @@
                 min: '1',
                 max: '1',
                 value: '1',
-                title: '拖动快速定位页码'
+                title: t('tipHudScrubber')
             });
             this.hudScrubberEl.addEventListener('input', (e) => {
                 const p = Number(e.target.value);
@@ -5231,21 +6199,21 @@
             this.hudBookmarkBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '收藏/取消本页书签',
+                title: t('tipHudBookmark'),
                 onClick: () => this.core.toggleBookmarkForRecord(this.core.getActiveRecord())
             }, svgIcon('bookmark', 15));
 
             this.hudAutoBtn = el('button', {
                 className: 'hud-chip-btn',
                 type: 'button',
-                title: '自动滚屏 / 自动翻页 (P 或 瀑布流按空格)',
+                title: t('tipHudAuto'),
                 onClick: () => this.core.toggleAutoPlay()
-            }, svgIcon('play', 13), el('span', { text: '自动' }));
+            }, svgIcon('play', 13), el('span', { text: t('hudAutoIdle') }));
 
             this.hudLoupeBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '光学细节放大镜（长按 Z 临时启用 / Shift+Z 锁定）',
+                title: t('tipHudLoupe'),
                 onClick: () => this.core.toggleLoupePinned()
             }, svgIcon('zoomIn', 15));
 
@@ -5254,21 +6222,21 @@
                 className: 'hud-chip-btn danger',
                 type: 'button',
                 hidden: true,
-                title: '一键重试全部加载失败页',
+                title: t('tipHudRetryFailed'),
                 onClick: () => this.core.retryAllFailed()
             }, svgIcon('refresh', 13), this.hudFailedCountEl);
 
             this.hudZenBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '禅模式隐藏全部悬浮窗 (H)',
+                title: t('tipHudZen'),
                 onClick: () => this.toggleZenMode()
             }, svgIcon('eyeOff', 15));
 
             this.hudGearBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '阅读工作室设置 (G)',
+                title: t('tipHudSettings'),
                 onClick: () => this.setInspectorOpen(!this.inspectorOpen)
             }, svgIcon('sliders', 15));
 
@@ -5304,15 +6272,16 @@
             this.dlTitleEl = el('div', { style: { fontSize: '12.5px', fontWeight: '700' } });
             this.dlStatusEl = el('div', { className: 'mono', style: { fontSize: '11px', color: 'var(--text-sec)' } });
             this.dlFillEl = el('div', { className: 'dl-bar-fill' });
+            this.dlCancelBtn = el('button', {
+                className: 'btn-danger btn-sm',
+                type: 'button',
+                text: t('btnCancel'),
+                onClick: () => this.core.cancelExport()
+            });
             this.dlPillEl = el('div', { id: 'download-pill' },
                 el('div', { className: 'ctrl-row' },
                     this.dlTitleEl,
-                    el('button', {
-                        className: 'btn-danger btn-sm',
-                        type: 'button',
-                        text: '取消',
-                        onClick: () => this.core.cancelExport()
-                    })
+                    this.dlCancelBtn
                 ),
                 el('div', { className: 'dl-bar-track' }, this.dlFillEl),
                 this.dlStatusEl
@@ -5335,11 +6304,10 @@
                     try {
                         Store.importAllData(String(reader.result || ''));
                         this.core.applyVisualSettings();
-                        this.refreshAllUi();
-                        if (this.inspectorOpen) this.renderInspectorBody();
-                        this.showToast('配置与书架数据已无损导入');
+                        this.applyLanguageChange(false);
+                        this.showToast(t('toastImportSuccess'));
                     } catch (err) {
-                        this.showToast(`导入失败：${err.message || '格式无效'}`);
+                        this.showToast(t('toastImportFailed', { err: err.message || t('errInvalidFormat') }));
                     } finally {
                         this.importInputEl.value = '';
                     }
@@ -5357,11 +6325,11 @@
 
         /* ----- 右侧 4 标签阅读设置工作室 ----- */
         _buildInspectorDrawer(app) {
-            this.inspectorTitleEl = el('div', { className: 'drawer-title', text: '阅读工作室' });
-            const closeBtn = el('button', {
+            this.inspectorTitleEl = el('div', { className: 'drawer-title', text: t('studioTitle') });
+            this.inspectorCloseBtn = el('button', {
                 className: 'icon-btn',
                 type: 'button',
-                title: '关闭 (Esc)',
+                title: t('tipCloseEsc'),
                 onClick: () => this.setInspectorOpen(false)
             }, svgIcon('x', 16));
 
@@ -5370,28 +6338,31 @@
                     this.inspectorTitleEl,
                     el('span', { className: 'ver-badge mono', text: `v${VERSION}` })
                 ),
-                closeBtn
+                this.inspectorCloseBtn
             );
 
             this.inspectorTabBtns = new Map();
+            this.inspectorTabEntries = [];
             const tabDefs = [
-                { id: 'layout', label: '排版', icon: 'columns' },
-                { id: 'optics', label: '画质', icon: 'sparkles' },
-                { id: 'engine', label: '引擎', icon: 'activity' },
-                { id: 'controls', label: '数据', icon: 'keyboard' }
+                { id: 'layout', labelKey: 'tabLayout', icon: 'columns' },
+                { id: 'optics', labelKey: 'tabOptics', icon: 'sparkles' },
+                { id: 'engine', labelKey: 'tabEngine', icon: 'activity' },
+                { id: 'controls', labelKey: 'tabControls', icon: 'settings' }
             ];
             const tabStrip = el('div', { className: 'tab-strip' });
-            tabDefs.forEach((t) => {
+            tabDefs.forEach((tab) => {
+                const labelEl = el('span', { text: t(tab.labelKey) });
                 const btn = el('button', {
                     className: 'tab-btn',
                     type: 'button',
                     onClick: () => {
-                        this.inspectorTab = t.id;
+                        this.inspectorTab = tab.id;
                         this._syncInspectorTabs();
                         this.renderInspectorBody();
                     }
-                }, svgIcon(t.icon, 13), t.label);
-                this.inspectorTabBtns.set(t.id, btn);
+                }, svgIcon(tab.icon, 13), labelEl);
+                this.inspectorTabBtns.set(tab.id, btn);
+                this.inspectorTabEntries.push({ id: tab.id, btn, labelEl, labelKey: tab.labelKey });
                 tabStrip.appendChild(btn);
             });
 
@@ -5497,12 +6468,12 @@
             if (this.inspectorTab === 'layout' || this.inspectorTab === 'optics') {
                 const scopeCard = el('div', { className: 'section-card' },
                     el('div', { className: 'section-label' },
-                        el('span', { text: '配置生效范围' }),
+                        el('span', { text: t('scopeSectionLabel') }),
                         overrideCount > 0
                             ? el('button', {
                                 className: 'btn-secondary btn-sm',
                                 type: 'button',
-                                text: `清空本漫 ${overrideCount} 项覆盖`,
+                                text: t('btnClearComicOverrides', { n: overrideCount }),
                                 onClick: () => {
                                     Store.clearComicProfile(bid);
                                     this.core.applyVisualSettings();
@@ -5510,14 +6481,14 @@
                                     if (this.core.isPagedMode()) this.core.renderCurrentSpread();
                                     this.renderInspectorBody();
                                     this.refreshAllUi();
-                                    this.showToast('已恢复为全局默认方案');
+                                    this.showToast(t('toastRestoredGlobal'));
                                 }
                             })
-                            : el('span', { className: 'mono', text: '支持单漫记忆' })
+                            : el('span', { className: 'mono', text: t('scopePerComicBadge') })
                     ),
                     this._makeSegControl([
-                        { id: 'global', label: '全局默认方案' },
-                        { id: 'comic', label: `仅本漫专属${overrideCount > 0 ? ` (${overrideCount})` : ''}` }
+                        { id: 'global', label: t('scopeGlobal') },
+                        { id: 'comic', label: overrideCount > 0 ? t('scopeComicCount', { n: overrideCount }) : t('scopeComic') }
                     ], this.inspectorScope, (id) => {
                         this.inspectorScope = id;
                         this.renderInspectorBody();
@@ -5544,12 +6515,12 @@
 
             // 1. 阅读引擎模式
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '四合一阅读引擎' }), el('span', { className: 'mono', text: '1 / 2 / 3 / 4' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secReadingEngine') }), el('span', { className: 'mono', text: '1 / 2 / 3 / 4' })),
                 this._makeSegControl([
-                    { id: 'vertical', label: '瀑布流' },
-                    { id: 'single', label: '单页' },
-                    { id: 'double-rtl', label: '双页右开' },
-                    { id: 'double-ltr', label: '双页左开' }
+                    { id: 'vertical', label: t('modeShortVertical') },
+                    { id: 'single', label: t('modeShortSingle') },
+                    { id: 'double-rtl', label: t('modeShortDoubleRtl') },
+                    { id: 'double-ltr', label: t('modeShortDoubleLtr') }
                 ], mode, (id) => {
                     this.core.setReadingMode(id, scopeBid);
                     this.renderInspectorBody();
@@ -5560,65 +6531,65 @@
             if (!isPaged) {
                 const curW = this.core.getEff('widthPercent');
                 body.appendChild(el('div', { className: 'section-card' },
-                    el('div', { className: 'section-label' }, el('span', { text: '瀑布流画面比例' }), el('span', { className: 'mono', text: 'Alt+滚轮' })),
+                    el('div', { className: 'section-label' }, el('span', { text: t('secVerticalSizing') }), el('span', { className: 'mono', text: t('hintAltWheel') })),
                     this._makeSegControl([
-                        { id: 48, label: '精读 48%' },
-                        { id: 58, label: '黄金 58%' },
-                        { id: 72, label: '巨幕 72%' },
-                        { id: 88, label: '满屏 88%' }
+                        { id: 48, label: t('presetWidth48') },
+                        { id: 58, label: t('presetWidth58') },
+                        { id: 72, label: t('presetWidth72') },
+                        { id: 88, label: t('presetWidth88') }
                     ], curW, (v) => {
                         this.core.setWidthPercent(v, true, scopeBid);
                         this.renderInspectorBody();
                     }),
-                    this._makeRangeControl('视觉锚点无极栏宽', 30, 100, 1, curW, v => `${v}%`, (v) => {
+                    this._makeRangeControl(t('lblAnchorWidth'), 30, 100, 1, curW, v => `${v}%`, (v) => {
                         this.core.setWidthPercent(v, false, scopeBid);
                     }),
-                    this._makeSwitchRow('跨页双图智能横展', '自动检测横向双页大图并突破栏宽铺展', this.core.getEff('spreadExpand'), (v) => {
+                    this._makeSwitchRow(t('lblSpreadExpand'), t('subSpreadExpand'), this.core.getEff('spreadExpand'), (v) => {
                         Store.setSetting('spreadExpand', v, scopeBid);
                         this.core.applyVisualSettings();
                     }),
-                    this._makeRangeControl('跨页宽图横展倍率', 1.15, 1.85, 0.05, this.core.getEff('spreadExpandFactor'), v => `${v.toFixed(2)}x`, (v) => {
+                    this._makeRangeControl(t('lblSpreadFactor'), 1.15, 1.85, 0.05, this.core.getEff('spreadExpandFactor'), v => `${v.toFixed(2)}x`, (v) => {
                         Store.setSetting('spreadExpandFactor', v, scopeBid);
                         this.core.applyVisualSettings();
                     }),
-                    this._makeSwitchRow('条漫 0 间距无缝拼接', '适合韩漫/国漫长条竖屏，消除页缝与圆角', this.core.getEff('seamless'), (v) => {
+                    this._makeSwitchRow(t('lblSeamless'), t('subSeamless'), this.core.getEff('seamless'), (v) => {
                         Store.setSetting('seamless', v, scopeBid);
                         this.core.applyVisualSettings();
                     }),
-                    this._makeRangeControl('普通页间距', 0, 48, 2, this.core.getEff('pageGap'), v => `${v}px`, (v) => {
+                    this._makeRangeControl(t('lblPageGap'), 0, 48, 2, this.core.getEff('pageGap'), v => `${v}px`, (v) => {
                         Store.setSetting('pageGap', v, scopeBid);
                         this.core.applyVisualSettings();
                     })
                 ));
             } else {
                 body.appendChild(el('div', { className: 'section-card' },
-                    el('div', { className: 'section-label' }, el('span', { text: '单页 / 双页视图适配' })),
+                    el('div', { className: 'section-label' }, el('span', { text: t('secPagedFit') })),
                     this._makeSegControl([
-                        { id: 'height', label: '适应屏高' },
-                        { id: 'contain', label: '完整适配' },
-                        { id: 'width', label: '适应屏宽' },
-                        { id: 'original', label: '原图 1:1' }
+                        { id: 'height', label: t('fitHeight') },
+                        { id: 'contain', label: t('fitContain') },
+                        { id: 'width', label: t('fitWidth') },
+                        { id: 'original', label: t('fitOriginal') }
                     ], this.core.getEff('fitMode'), (id) => {
                         Store.setSetting('fitMode', id, scopeBid);
                         this.core.resetPagedZoom(false);
                         this.core.applyVisualSettings();
                     }),
                     el('div', { className: 'btn-row' },
-                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: '缩小 -', onClick: () => this.core.setPagedZoom(this.core.pagedZoom / 1.2, null, null, true) }),
-                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: '还原 100%', onClick: () => this.core.resetPagedZoom(true) }),
-                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: '放大 +', onClick: () => this.core.setPagedZoom(this.core.pagedZoom * 1.2, null, null, true) })
+                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: t('btnZoomOut'), onClick: () => this.core.setPagedZoom(this.core.pagedZoom / 1.2, null, null, true) }),
+                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: t('btnZoomReset'), onClick: () => this.core.resetPagedZoom(true) }),
+                        el('button', { className: 'btn-secondary btn-sm', type: 'button', text: t('btnZoomIn'), onClick: () => this.core.setPagedZoom(this.core.pagedZoom * 1.2, null, null, true) })
                     ),
-                    isDouble ? this._makeSwitchRow('封面独立单页偏移 (O)', '第 1 页单独展示，使 2-3、4-5 跨页精准成对', this.core.getEff('coverOffset'), (v) => {
+                    isDouble ? this._makeSwitchRow(t('lblCoverOffset'), t('subCoverOffset'), this.core.getEff('coverOffset'), (v) => {
                         Store.setSetting('coverOffset', v, scopeBid);
                         this.core.recomputeSpreads(this.core.activeGlobalIdx);
                         this.core.renderCurrentSpread();
                         this.refreshAllUi();
                     }) : null,
-                    isDouble ? this._makeSwitchRow('仿真实体书中缝光影', '在左右两页内侧接缝叠加柔和折痕阴影', this.core.getEff('bookGutterShadow'), (v) => {
+                    isDouble ? this._makeSwitchRow(t('lblGutterShadow'), t('subGutterShadow'), this.core.getEff('bookGutterShadow'), (v) => {
                         Store.setSetting('bookGutterShadow', v, scopeBid);
                         this.core.applyVisualSettings();
                     }) : null,
-                    this._makeRangeControl('宽图自动独享判定阈值', 1.05, 1.50, 0.02, this.core.getEff('spreadRatio'), v => `宽/高 ≥ ${v.toFixed(2)}`, (v) => {
+                    this._makeRangeControl(t('lblSpreadRatio'), 1.05, 1.50, 0.02, this.core.getEff('spreadRatio'), v => t('fmtSpreadRatio', { v: v.toFixed(2) }), (v) => {
                         Store.setSetting('spreadRatio', v, scopeBid);
                         this.core.pageRecords.forEach(r => { r.isSpread = isRecordWideSpread(r, v); });
                         this.core.recomputeSpreads(this.core.activeGlobalIdx);
@@ -5629,21 +6600,21 @@
 
             // 3. 自动化阅读节奏
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '续章与自动节奏' })),
-                this._makeSwitchRow('滑至末尾自动无缝续章', '后台预载下一话并平滑衔接', Store.config.infiniteNext, (v) => {
+                el('div', { className: 'section-label' }, el('span', { text: t('secAutoRhythm') })),
+                this._makeSwitchRow(t('lblInfiniteNext'), t('subInfiniteNext'), Store.config.infiniteNext, (v) => {
                     Store.config.infiniteNext = v;
                     Store.saveConfig();
                     if (this.core.lastAppendedChapter) this.core.updateBottomNav(this.core.lastAppendedChapter);
                 }),
-                this._makeRangeControl('瀑布流亚像素自动下滑速度', 1, 20, 1, Store.config.autoScrollSpeed, v => `档位 ${v}`, (v) => {
+                this._makeRangeControl(t('lblAutoScrollSpeed'), 1, 20, 1, Store.config.autoScrollSpeed, v => t('fmtSpeedLevel', { v }), (v) => {
                     Store.config.autoScrollSpeed = v;
                     Store.saveConfig();
                 }),
-                this._makeSwitchRow('向上回滚时自动暂停自滚', '回看台词不与自动滚屏打架', Store.config.pauseScrollOnWheel, (v) => {
+                this._makeSwitchRow(t('lblPauseOnWheel'), t('subPauseOnWheel'), Store.config.pauseScrollOnWheel, (v) => {
                     Store.config.pauseScrollOnWheel = v;
                     Store.saveConfig();
                 }),
-                this._makeRangeControl('单页/双页定时自动翻页间隔', 3, 30, 1, Store.config.autoFlipSec, v => `${v} 秒/页`, (v) => {
+                this._makeRangeControl(t('lblAutoFlipSec'), 3, 30, 1, Store.config.autoFlipSec, v => t('fmtSecPerPage', { v }), (v) => {
                     Store.config.autoFlipSec = v;
                     Store.saveConfig();
                 })
@@ -5653,34 +6624,34 @@
         _renderOpticsTab(body, scopeBid) {
             // 1. 锐化与调色预设
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '卷积锐化与扫图增强' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secSharpenTone') })),
                 el('div', { className: 'ctrl-col' },
-                    el('span', { text: '墨线超清锐化（SVG 3×3 卷积核）' }),
+                    el('span', { text: t('lblSharpenKernel') }),
                     this._makeSegControl([
-                        { id: 'off', label: '关闭' },
-                        { id: 'soft', label: '柔和' },
-                        { id: 'crisp', label: '印刷超清' },
-                        { id: 'ultra', label: '极致线稿' }
+                        { id: 'off', label: t('sharpenOff') },
+                        { id: 'soft', label: t('sharpenSoft') },
+                        { id: 'crisp', label: t('sharpenCrisp') },
+                        { id: 'ultra', label: t('sharpenUltra') }
                     ], this.core.getEff('sharpenLevel'), (id) => {
                         Store.setSetting('sharpenLevel', id, scopeBid);
                         this.core.applyVisualSettings();
                     })
                 ),
                 el('div', { className: 'ctrl-col' },
-                    el('span', { text: '专业护眼调色预设' }),
+                    el('span', { text: t('lblTonePresets') }),
                     this._makeSegControl([
-                        { id: 'original', label: '原图' },
-                        { id: 'ink', label: '黑白去灰' },
-                        { id: 'paper', label: '实体暖纸' }
+                        { id: 'original', label: t('toneOriginal') },
+                        { id: 'ink', label: t('toneInk') },
+                        { id: 'paper', label: t('tonePaper') }
                     ], this.core.getEff('tonePreset'), (id) => {
                         Store.setSetting('tonePreset', id, scopeBid);
                         this.core.applyVisualSettings();
                         this.renderInspectorBody();
                     }),
                     this._makeSegControl([
-                        { id: 'sepia', label: '复古羊皮' },
-                        { id: 'night', label: '深夜柔光' },
-                        { id: 'oled-invert', label: '暗夜反色' }
+                        { id: 'sepia', label: t('toneSepia') },
+                        { id: 'night', label: t('toneNight') },
+                        { id: 'oled-invert', label: t('toneOledInvert') }
                     ], this.core.getEff('tonePreset'), (id) => {
                         Store.setSetting('tonePreset', id, scopeBid);
                         this.core.applyVisualSettings();
@@ -5692,11 +6663,11 @@
             // 2. 自定义光学微调
             body.appendChild(el('div', { className: 'section-card' },
                 el('div', { className: 'section-label' },
-                    el('span', { text: '精细色彩微调' }),
+                    el('span', { text: t('secFineColor') }),
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
-                        text: '归零',
+                        text: t('btnResetZero'),
                         onClick: () => {
                             Store.setSetting('brightness', 100, scopeBid);
                             Store.setSetting('contrast', 100, scopeBid);
@@ -5707,19 +6678,19 @@
                         }
                     })
                 ),
-                this._makeRangeControl('画面亮度', 50, 140, 1, this.core.getEff('brightness'), v => `${v}%`, (v) => {
+                this._makeRangeControl(t('lblBrightness'), 50, 140, 1, this.core.getEff('brightness'), v => `${v}%`, (v) => {
                     Store.setSetting('brightness', v, scopeBid);
                     this.core.applyVisualSettings();
                 }),
-                this._makeRangeControl('墨线对比度', 70, 160, 1, this.core.getEff('contrast'), v => `${v}%`, (v) => {
+                this._makeRangeControl(t('lblContrast'), 70, 160, 1, this.core.getEff('contrast'), v => `${v}%`, (v) => {
                     Store.setSetting('contrast', v, scopeBid);
                     this.core.applyVisualSettings();
                 }),
-                this._makeRangeControl('色彩饱和度', 0, 160, 2, this.core.getEff('saturation'), v => `${v}%`, (v) => {
+                this._makeRangeControl(t('lblSaturation'), 0, 160, 2, this.core.getEff('saturation'), v => `${v}%`, (v) => {
                     Store.setSetting('saturation', v, scopeBid);
                     this.core.applyVisualSettings();
                 }),
-                this._makeRangeControl('纸张暖色温', 0, 45, 1, this.core.getEff('warmth'), v => `${v}%`, (v) => {
+                this._makeRangeControl(t('lblWarmth'), 0, 45, 1, this.core.getEff('warmth'), v => `${v}%`, (v) => {
                     Store.setSetting('warmth', v, scopeBid);
                     this.core.applyVisualSettings();
                 })
@@ -5731,7 +6702,7 @@
                 const sw = el('button', {
                     className: `swatch${Store.config.backdropTheme === key ? ' active' : ''}`,
                     type: 'button',
-                    title: info.name,
+                    title: t(info.nameKey),
                     style: { backgroundColor: info.bg },
                     onClick: () => {
                         Store.config.backdropTheme = key;
@@ -5748,7 +6719,7 @@
                 const sw = el('button', {
                     className: `swatch${Store.config.accentTheme === key ? ' active' : ''}`,
                     type: 'button',
-                    title: info.name,
+                    title: t(info.nameKey),
                     style: { backgroundColor: info.hex },
                     onClick: () => {
                         Store.config.accentTheme = key;
@@ -5761,19 +6732,19 @@
             });
 
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '流光氛围与界面配色' })),
-                this._makeSwitchRow('双层流光毛玻璃画框', '实时提取当前页色温平滑交叉淡化', Store.config.ambientGlow, (v) => {
+                el('div', { className: 'section-label' }, el('span', { text: t('secAmbientTheme') })),
+                this._makeSwitchRow(t('lblAmbientGlow'), t('subAmbientGlow'), Store.config.ambientGlow, (v) => {
                     Store.config.ambientGlow = v;
                     Store.saveConfig();
                     this.core.applyVisualSettings();
                 }),
-                this._makeRangeControl('流光背景亮度', 15, 60, 1, Store.config.ambientIntensity, v => `${v}%`, (v) => {
+                this._makeRangeControl(t('lblAmbientIntensity'), 15, 60, 1, Store.config.ambientIntensity, v => `${v}%`, (v) => {
                     Store.config.ambientIntensity = v;
                     Store.saveConfig();
                     this.core.applyVisualSettings();
                 }),
-                el('div', { className: 'ctrl-row' }, el('span', { text: '纯色底板（含昼间护眼）' }), bgSwatches),
-                el('div', { className: 'ctrl-row' }, el('span', { text: '界面强调色' }), accentSwatches)
+                el('div', { className: 'ctrl-row' }, el('span', { text: t('lblBackdropTheme') }), bgSwatches),
+                el('div', { className: 'ctrl-row' }, el('span', { text: t('lblAccentTheme') }), accentSwatches)
             ));
         }
 
@@ -5782,32 +6753,32 @@
 
             // 1. 实时引擎遥测
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '实时引擎遥测' }), el('span', { className: 'mono', text: snap.activeCdn })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secTelemetry') }), el('span', { className: 'mono', text: snap.activeCdn })),
                 el('div', { className: 'stat-grid' },
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: `${snap.loaded}/${snap.totalPages}` }), el('div', { className: 'stat-lbl', text: '已加载页' })),
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.loading) }), el('div', { className: 'stat-lbl', text: '并发传输中' })),
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', style: { color: snap.failed ? 'var(--danger)' : 'var(--accent)' }, text: String(snap.failed) }), el('div', { className: 'stat-lbl', text: '失败页数' })),
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.evicted) }), el('div', { className: 'stat-lbl', text: '内存已回收' })),
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.chaptersInDom) }), el('div', { className: 'stat-lbl', text: '已衔接话数' })),
-                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: `${Store.config.concurrency}×` }), el('div', { className: 'stat-lbl', text: '并发通道' }))
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: `${snap.loaded}/${snap.totalPages}` }), el('div', { className: 'stat-lbl', text: t('statLoaded') })),
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.loading) }), el('div', { className: 'stat-lbl', text: t('statLoading') })),
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', style: { color: snap.failed ? 'var(--danger)' : 'var(--accent)' }, text: String(snap.failed) }), el('div', { className: 'stat-lbl', text: t('statFailed') })),
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.evicted) }), el('div', { className: 'stat-lbl', text: t('statEvicted') })),
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: String(snap.chaptersInDom) }), el('div', { className: 'stat-lbl', text: t('statChapters') })),
+                    el('div', { className: 'stat-box' }, el('div', { className: 'stat-num mono', text: `${Store.config.concurrency}×` }), el('div', { className: 'stat-lbl', text: t('statConcurrency') }))
                 ),
                 el('div', { className: 'btn-row' },
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
                         onClick: () => this.core.retryAllFailed()
-                    }, svgIcon('refresh', 13), '重试失败页'),
+                    }, svgIcon('refresh', 13), t('btnRetryFailed')),
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
                         onClick: async () => {
                             const cur = this.core.getActiveRecord();
                             if (!cur) return;
-                            this.showToast('正在强制刷新本话防盗链签名...');
+                            this.showToast(t('toastTokenRefreshing'));
                             const ok = await this.core.refreshChapterToken(cur.chapterState, true);
-                            this.showToast(ok ? '签名已刷新，后续图片将使用新令牌' : '刷新未获取新签名（可能无需更新）');
+                            this.showToast(ok ? t('toastTokenRefreshed') : t('toastTokenUnchanged'));
                         }
-                    }, svgIcon('zap', 13), '刷新防盗链签名')
+                    }, svgIcon('zap', 13), t('btnRefreshToken'))
                 )
             ));
 
@@ -5819,26 +6790,26 @@
                     Store.config.cdnMode = 'auto';
                     Store.saveConfig();
                     this.renderInspectorBody();
-                    this.showToast('已切换为图床线路智能测速优选');
+                    this.showToast(t('toastCdnAuto'));
                 }
             },
-                el('span', {}, el('span', { className: 'cdn-dot ok' }), '智能测速自动路由（推荐）'),
-                el('span', { className: 'mono', style: { color: 'var(--accent)', fontSize: '11px' }, text: '智能优选' })
+                el('span', {}, el('span', { className: 'cdn-dot ok' }), t('cdnAutoRoute')),
+                el('span', { className: 'mono', style: { color: 'var(--accent)', fontSize: '11px' }, text: t('cdnAutoBadge') })
             );
             cdnList.appendChild(autoItem);
 
             snap.cdnStats.forEach((n) => {
                 const dotCls = n.inCooldown ? 'bad' : (n.emaLatencyMs > 1200 ? 'warn' : 'ok');
                 const rightTxt = n.inCooldown
-                    ? `熔断 ${n.cooldownLeftSec}秒`
-                    : `${n.emaLatencyMs}毫秒 · ${n.successes}✓/${n.failures}✗`;
+                    ? t('cdnCooldown', { sec: n.cooldownLeftSec })
+                    : t('cdnLatencyStats', { ms: n.emaLatencyMs, ok: n.successes, fail: n.failures });
                 cdnList.appendChild(el('div', {
                     className: `cdn-item${Store.config.cdnMode === n.origin ? ' active' : ''}`,
                     onClick: () => {
                         Store.config.cdnMode = n.origin;
                         Store.saveConfig();
                         this.renderInspectorBody();
-                        this.showToast(`已优先锁定线路节点：${n.host}`);
+                        this.showToast(t('toastCdnPinned', { host: n.host }));
                     }
                 },
                     el('span', { className: 'mono' }, el('span', { className: `cdn-dot ${dotCls}` }), n.host),
@@ -5847,24 +6818,24 @@
             });
 
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '图床线路测速与熔断调度' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secCdnRouter') })),
                 cdnList
             ));
 
             // 3. 滑动窗口预加载与内存管理
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '预加载与长会话内存保护' })),
-                this._makeRangeControl('视口前方高优预加载窗口', 3, 20, 1, Store.config.preloadAhead, v => `${v} 页`, (v) => {
+                el('div', { className: 'section-label' }, el('span', { text: t('secPreloadMem') })),
+                this._makeRangeControl(t('lblPreloadAhead'), 3, 20, 1, Store.config.preloadAhead, v => t('fmtPages', { v }), (v) => {
                     Store.config.preloadAhead = v;
                     Store.saveConfig();
                     this.core.pumpPreloadQueue();
                 }),
-                this._makeRangeControl('图片并发连接数（防风控）', 1, 6, 1, Store.config.concurrency, v => `${v} 路`, (v) => {
+                this._makeRangeControl(t('lblConcurrency'), 1, 6, 1, Store.config.concurrency, v => t('fmtThreads', { v }), (v) => {
                     Store.config.concurrency = v;
                     Store.saveConfig();
                     this.core.pumpPreloadQueue();
                 }),
-                this._makeSwitchRow('远距位图内存自动回收', '连看多话超 90 页时锁定占位高度并卸载远距位图', Store.config.memoryReclaim, (v) => {
+                this._makeSwitchRow(t('lblMemReclaim'), t('subMemReclaim'), Store.config.memoryReclaim, (v) => {
                     Store.config.memoryReclaim = v;
                     Store.saveConfig();
                 })
@@ -5872,12 +6843,12 @@
 
             // 4. 离线归档打包中心
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '无损本地归档导出' }), el('span', { className: 'mono', text: '无损封装' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secOfflineExport') }), el('span', { className: 'mono', text: t('badgeLossless') })),
                 el('div', { className: 'ctrl-row' },
-                    el('span', { text: '章节归档扩展名' }),
+                    el('span', { text: t('lblArchiveExt') }),
                     this._makeSegControl([
-                        { id: 'zip', label: '.zip 标准' },
-                        { id: 'cbz', label: '.cbz 漫画书' }
+                        { id: 'zip', label: t('optZip') },
+                        { id: 'cbz', label: t('optCbz') }
                     ], Store.config.archiveExt, (id) => {
                         Store.config.archiveExt = id;
                         Store.saveConfig();
@@ -5888,44 +6859,64 @@
                         className: 'btn-primary btn-sm',
                         type: 'button',
                         onClick: () => this.core.exportCurrentChapterArchive()
-                    }, svgIcon('archive', 14), '打包下载本话'),
+                    }, svgIcon('archive', 14), t('btnExportChapter')),
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
                         onClick: () => this.core.downloadSinglePage()
-                    }, svgIcon('download', 14), '保存当前页')
+                    }, svgIcon('download', 14), t('btnSaveCurrentPage'))
                 )
             ));
         }
 
         _renderControlsTab(body) {
+            // 0. 界面语言切换器（自动跟随系统 / English / 简体中文）
+            const resolvedLocale = resolveUiLocale();
+            const langBadge = Store.config.uiLang === 'auto'
+                ? t('langSystemBadge', { lang: resolvedLocale === 'zh' ? 'ZH' : 'EN' })
+                : (resolvedLocale === 'zh' ? 'ZH' : 'EN');
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '界面与操控习惯' })),
-                this._makeSwitchRow('左侧页码导览舱', '瀑布流左侧显示带状态灯的页码导览条', Store.config.leftMinimap, (v) => {
+                el('div', { className: 'section-label' },
+                    el('span', { text: t('secLanguage') }),
+                    el('span', { className: 'mono', text: langBadge })
+                ),
+                this._makeSegControl([
+                    { id: 'auto', label: t('langAuto') },
+                    { id: 'en', label: 'English' },
+                    { id: 'zh', label: '简体中文' }
+                ], Store.config.uiLang, (id) => {
+                    this.setUiLang(id);
+                }),
+                el('div', { className: 'ctrl-sub', text: t('subLanguage') })
+            ));
+
+            body.appendChild(el('div', { className: 'section-card' },
+                el('div', { className: 'section-label' }, el('span', { text: t('secUiControls') })),
+                this._makeSwitchRow(t('lblLeftMinimap'), t('subLeftMinimap'), Store.config.leftMinimap, (v) => {
                     Store.config.leftMinimap = v;
                     Store.saveConfig();
                     this.core.applyVisualSettings();
                 }),
-                this._makeSwitchRow('阅读时自动淡隐顶栏与胶囊', '鼠标静止后渐隐干扰元素，移动或悬停边缘立即唤醒', Store.config.autoHideHud, (v) => {
+                this._makeSwitchRow(t('lblAutoHideHud'), t('subAutoHideHud'), Store.config.autoHideHud, (v) => {
                     Store.config.autoHideHud = v;
                     Store.saveConfig();
                     if (!v) this.wakeHud(true);
                     else this._scheduleHudSleep();
                 }),
-                this._makeSwitchRow('悬停页面角落快捷操作栏', '快速书签、旋转 90°、锁定跨页、单页保存', Store.config.showPageActions, (v) => {
+                this._makeSwitchRow(t('lblPageActions'), t('subPageActions'), Store.config.showPageActions, (v) => {
                     Store.config.showPageActions = v;
                     Store.saveConfig();
                     this.core.applyVisualSettings();
                 }),
-                this._makeSwitchRow('单页/双页左右点击热区翻页', '点击画面左侧或右侧 32% 区域顺应阅读方向翻页', Store.config.clickZones, (v) => {
+                this._makeSwitchRow(t('lblClickZones'), t('subClickZones'), Store.config.clickZones, (v) => {
                     Store.config.clickZones = v;
                     Store.saveConfig();
                 }),
-                this._makeSwitchRow('目录切换零刷新跳章', '直接后台解包并原地切换，告别整页白屏重绘', Store.config.spaNavigation, (v) => {
+                this._makeSwitchRow(t('lblSpaNav'), t('subSpaNav'), Store.config.spaNavigation, (v) => {
                     Store.config.spaNavigation = v;
                     Store.saveConfig();
                 }),
-                this._makeRangeControl('光学放大镜默认倍率 (长按 Z)', 1.8, 5.0, 0.2, Store.config.loupeZoom, v => `${v.toFixed(1)}x`, (v) => {
+                this._makeRangeControl(t('lblLoupeZoom'), 1.8, 5.0, 0.2, Store.config.loupeZoom, v => `${v.toFixed(1)}x`, (v) => {
                     Store.config.loupeZoom = v;
                     Store.saveConfig();
                 })
@@ -5933,48 +6924,48 @@
 
             // 快捷键速查表
             const shortcuts = [
-                ['指令面板', 'Ctrl/⌘+K'],
-                ['四模式切换', '1 / 2 / 3 / 4'],
-                ['上 / 下一页', '← / → / A / D'],
-                ['上 / 下一话', '[ / ]'],
-                ['光学放大镜', '长按 Z'],
-                ['封面偏移', 'O'],
-                ['全话目录', 'C'],
-                ['书架与书签', 'B'],
-                ['缩略图总览', 'M'],
-                ['自动播放', 'P / 空格'],
-                ['缩放 / 还原', '+ / - / 0'],
-                ['旋转当前页', 'R'],
-                ['禅模式', 'H'],
-                ['全屏 / 设置', 'F / G']
+                [t('kbdPalette'), 'Ctrl/⌘+K'],
+                [t('kbdModes'), '1 / 2 / 3 / 4'],
+                [t('kbdPageTurn'), '← / → / A / D'],
+                [t('kbdChapTurn'), '[ / ]'],
+                [t('kbdLoupe'), t('kbdHoldZ')],
+                [t('kbdCoverOffset'), 'O'],
+                [t('kbdCatalog'), 'C'],
+                [t('kbdLibrary'), 'B'],
+                [t('kbdOverview'), 'M'],
+                [t('kbdAutoPlay'), t('kbdPSpace')],
+                [t('kbdZoomReset'), '+ / - / 0'],
+                [t('kbdRotate'), 'R'],
+                [t('kbdZen'), 'H'],
+                [t('kbdFullSettings'), 'F / G']
             ];
             const kbdGrid = el('div', { className: 'kbd-list' });
             shortcuts.forEach(([desc, key]) => {
                 kbdGrid.appendChild(el('div', { className: 'kbd-item' }, el('span', { text: desc }), el('kbd', { text: key })));
             });
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '全键盘快捷操控速查' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secShortcuts') })),
                 kbdGrid
             ));
 
             // 数据导入导出与退出
             body.appendChild(el('div', { className: 'section-card' },
-                el('div', { className: 'section-label' }, el('span', { text: '配置与书架数据管理' })),
+                el('div', { className: 'section-label' }, el('span', { text: t('secDataMgmt') })),
                 el('div', { className: 'btn-row' },
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
                         onClick: () => {
                             const blob = new Blob([Store.exportAllData()], { type: 'application/json;charset=utf-8' });
-                            this.core._triggerBlobDownload(blob, `漫画柜阅读器备份-${todayKey()}.json`);
-                            this.showToast('已导出完整配置、书架与书签备份');
+                            this.core._triggerBlobDownload(blob, `${t('backupFilenamePrefix')}-${todayKey()}.json`);
+                            this.showToast(t('toastBackupExported'));
                         }
-                    }, svgIcon('download', 13), '导出数据备份'),
+                    }, svgIcon('download', 13), t('btnExportBackup')),
                     el('button', {
                         className: 'btn-secondary btn-sm',
                         type: 'button',
                         onClick: () => this.importInputEl.click()
-                    }, svgIcon('upload', 13), '导入数据备份')
+                    }, svgIcon('upload', 13), t('btnImportBackup'))
                 ),
                 el('div', { className: 'btn-row' },
                     el('button', {
@@ -5984,53 +6975,57 @@
                             Store.config = sanitizeConfig(DEFAULT_CONFIG);
                             Store.saveConfig();
                             this.core.applyVisualSettings();
-                            this.renderInspectorBody();
-                            this.refreshAllUi();
-                            this.showToast('已重置为出厂黄金默认设置');
+                            this.applyLanguageChange(false);
+                            this.showToast(t('toastConfigReset'));
                         }
-                    }, svgIcon('rotateCcw', 13), '重置全局配置'),
+                    }, svgIcon('rotateCcw', 13), t('btnResetConfig')),
                     el('button', {
                         className: 'btn-danger btn-sm',
                         type: 'button',
                         onClick: () => this.togglePureMode(false)
-                    }, svgIcon('logOut', 13), '退出回原版网页')
+                    }, svgIcon('logOut', 13), t('btnExitNative'))
                 )
             ));
         }
 
         /* ----- 左侧全话目录抽屉 (C) ----- */
         _buildCatalogDrawer(app) {
+            this.catalogTitleEl = el('div', { className: 'drawer-title', text: t('catalogTitle') });
+            this.catalogSortBtn = el('button', {
+                className: 'icon-btn',
+                type: 'button',
+                title: t('tipToggleSort'),
+                onClick: () => {
+                    this.catalogSortAsc = !this.catalogSortAsc;
+                    this.renderCatalogBody();
+                }
+            }, svgIcon('arrowUpDown', 15));
+            this.catalogRefreshBtn = el('button', {
+                className: 'icon-btn',
+                type: 'button',
+                title: t('tipRefreshCatalog'),
+                onClick: async () => {
+                    this.showToast(t('toastRefreshingCatalog'));
+                    await this.core.fetchCatalog(this.core.currentBid, true);
+                    this.renderCatalogBody();
+                }
+            }, svgIcon('refresh', 15));
+            this.catalogCloseBtn = el('button', {
+                className: 'icon-btn',
+                type: 'button',
+                title: t('tipCloseEsc'),
+                onClick: () => this.setCatalogOpen(false)
+            }, svgIcon('x', 16));
+
             const head = el('div', { className: 'drawer-head' },
                 el('div', { className: 'drawer-title-group' },
                     svgIcon('list', 16),
-                    el('div', { className: 'drawer-title', text: '全话章节目录' })
+                    this.catalogTitleEl
                 ),
                 el('div', { style: { display: 'flex', gap: '4px' } },
-                    el('button', {
-                        className: 'icon-btn',
-                        type: 'button',
-                        title: '切换正序 / 倒序',
-                        onClick: () => {
-                            this.catalogSortAsc = !this.catalogSortAsc;
-                            this.renderCatalogBody();
-                        }
-                    }, svgIcon('arrowUpDown', 15)),
-                    el('button', {
-                        className: 'icon-btn',
-                        type: 'button',
-                        title: '强制刷新目录',
-                        onClick: async () => {
-                            this.showToast('正在刷新作品目录...');
-                            await this.core.fetchCatalog(this.core.currentBid, true);
-                            this.renderCatalogBody();
-                        }
-                    }, svgIcon('refresh', 15)),
-                    el('button', {
-                        className: 'icon-btn',
-                        type: 'button',
-                        title: '关闭 (Esc)',
-                        onClick: () => this.setCatalogOpen(false)
-                    }, svgIcon('x', 16))
+                    this.catalogSortBtn,
+                    this.catalogRefreshBtn,
+                    this.catalogCloseBtn
                 )
             );
             this.catalogBodyEl = el('div', { className: 'drawer-body' });
@@ -6052,7 +7047,7 @@
                     clearNode(this.catalogBodyEl);
                     this.catalogBodyEl.appendChild(el('div', { className: 'page-placeholder' },
                         el('div', { className: 'spinner' }),
-                        el('span', { text: '正在拉取作品全话目录（含加密目录自动解密）...' })
+                        el('span', { text: t('catalogLoading') })
                     ));
                     await this.core.fetchCatalog(this.core.currentBid);
                 }
@@ -6078,8 +7073,8 @@
             if (!cat) {
                 body.appendChild(el('div', { className: 'page-placeholder' },
                     svgIcon('alertTriangle', 22),
-                    el('span', { text: '未能解析作品目录，请点击重试或访问作品主页' }),
-                    el('a', { className: 'btn-primary btn-sm', href: `/comic/${bid}/`, text: '打开作品主页' })
+                    el('span', { text: t('catalogError') }),
+                    el('a', { className: 'btn-primary btn-sm', href: `/comic/${bid}/`, text: t('btnOpenComicHome') })
                 ));
                 return;
             }
@@ -6098,14 +7093,17 @@
                     this._toggleFavoriteCurrentComic();
                     this.renderCatalogBody();
                 }
-            }, svgIcon('star', 13, 2, isFav), isFav ? '已在追更书架' : '加入追更书架');
+            }, svgIcon('star', 13, 2, isFav), isFav ? t('btnInBookshelf') : t('btnAddBookshelf'));
 
             body.appendChild(el('div', { className: 'catalog-hero' },
                 coverEl,
                 el('div', { className: 'catalog-meta' },
                     el('div', { className: 'catalog-name', text: cat.title || (curRec ? curRec.bname : '') }),
-                    cat.author ? el('div', { className: 'catalog-sub', text: `作者：${cat.author}` }) : null,
-                    el('div', { className: 'catalog-sub', text: `${cat.status || '连载'} · 共 ${cat.totalChapters} 话${cat.updated ? ` · ${cat.updated}` : ''}` }),
+                    cat.author ? el('div', { className: 'catalog-sub', text: t('catalogAuthor', { author: cat.author }) }) : null,
+                    el('div', {
+                        className: 'catalog-sub',
+                        text: `${cat.status || t('catalogStatusDefault')} · ${t('catalogTotalChapters', { n: cat.totalChapters })}${cat.updated ? ` · ${cat.updated}` : ''}`
+                    }),
                     favBtn
                 )
             ));
@@ -6114,7 +7112,7 @@
             const searchInput = el('input', {
                 className: 'search-input',
                 type: 'search',
-                placeholder: '搜索章节名称或话号（如 108、番外）...',
+                placeholder: t('catalogSearchPlaceholder'),
                 value: this.catalogSearch
             });
             searchInput.addEventListener('input', (e) => {
@@ -6159,7 +7157,7 @@
                 if (!list.length) {
                     gridWrap.appendChild(el('div', {
                         style: { gridColumn: '1 / -1', textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '12.5px' },
-                        text: '没有匹配的章节'
+                        text: t('catalogEmptyMatch')
                     }));
                     return;
                 }
@@ -6188,23 +7186,26 @@
         /* ----- 书架 / 阅读历史 / 名场面书签中心 (B) ----- */
         _buildLibraryModal(app) {
             this.libTabBtns = new Map();
+            this.libTabEntries = [];
             const tabDefs = [
-                { id: 'favorites', label: '追更书架', icon: 'star' },
-                { id: 'history', label: '阅读历史', icon: 'clock' },
-                { id: 'bookmarks', label: '名场面书签', icon: 'bookmark' }
+                { id: 'favorites', labelKey: 'libTabFavorites', icon: 'star' },
+                { id: 'history', labelKey: 'libTabHistory', icon: 'clock' },
+                { id: 'bookmarks', labelKey: 'libTabBookmarks', icon: 'bookmark' }
             ];
             const tabStrip = el('div', { className: 'tab-strip' });
-            tabDefs.forEach((t) => {
+            tabDefs.forEach((tab) => {
+                const labelEl = el('span', { text: t(tab.labelKey) });
                 const btn = el('button', {
                     className: 'tab-btn',
                     type: 'button',
                     onClick: () => {
-                        this.libraryTab = t.id;
+                        this.libraryTab = tab.id;
                         this._syncLibraryTabs();
                         this.renderLibraryBody();
                     }
-                }, svgIcon(t.icon, 14), t.label);
-                this.libTabBtns.set(t.id, btn);
+                }, svgIcon(tab.icon, 14), labelEl);
+                this.libTabBtns.set(tab.id, btn);
+                this.libTabEntries.push({ id: tab.id, btn, labelEl, labelKey: tab.labelKey });
                 tabStrip.appendChild(btn);
             });
 
@@ -6220,10 +7221,18 @@
                 }
             });
 
+            this.libTitleEl = el('div', { className: 'drawer-title', text: t('libraryTitle') });
+            this.libCloseBtn = el('button', {
+                className: 'icon-btn',
+                type: 'button',
+                title: t('tipCloseEsc'),
+                onClick: () => this.setLibraryOpen(false)
+            }, svgIcon('x', 16));
+
             const panel = el('div', { className: 'modal-panel' },
                 el('div', { className: 'drawer-head' },
-                    el('div', { className: 'drawer-title-group' }, svgIcon('library', 17), el('div', { className: 'drawer-title', text: '个人漫画书房与跨子域同步库' })),
-                    el('button', { className: 'icon-btn', type: 'button', onClick: () => this.setLibraryOpen(false) }, svgIcon('x', 16))
+                    el('div', { className: 'drawer-title-group' }, svgIcon('library', 17), this.libTitleEl),
+                    this.libCloseBtn
                 ),
                 tabStrip,
                 this.libBodyEl,
@@ -6260,7 +7269,7 @@
             const search = el('input', {
                 className: 'search-input',
                 type: 'search',
-                placeholder: '筛选漫画名、章节或书签备注...',
+                placeholder: t('libSearchPlaceholder'),
                 value: this.librarySearch
             });
             search.addEventListener('input', (e) => {
@@ -6288,7 +7297,7 @@
                     if (!bms.length) {
                         listEl.appendChild(el('div', {
                             style: { gridColumn: '1 / -1', textAlign: 'center', padding: '42px', color: 'var(--text-muted)' },
-                            text: '暂无名场面书签 · 点击胶囊书签按钮或页面右上角书签即可收藏'
+                            text: t('libEmptyBookmarks')
                         }));
                         return;
                     }
@@ -6297,15 +7306,15 @@
                             el('div', { className: 'lib-thumb', style: { color: '#fbbf24' } }, svgIcon('bookmark', 20, 2, true)),
                             el('div', { className: 'lib-info' },
                                 el('div', { className: 'lib-title', text: bm.bname }),
-                                el('div', { className: 'lib-sub mono', text: `${bm.cname} · 第 ${bm.page} / ${bm.totalPages} 页` }),
-                                bm.note ? el('div', { className: 'ctrl-sub', text: `备注：${bm.note}` }) : null,
+                                el('div', { className: 'lib-sub mono', text: `${bm.cname} · ${t('libPageProgress', { page: bm.page, total: bm.totalPages })}` }),
+                                bm.note ? el('div', { className: 'ctrl-sub', text: t('libBookmarkNote', { note: bm.note }) }) : null,
                                 el('div', { className: 'lib-foot' },
                                     el('span', { text: formatRelativeTime(bm.createdAt) }),
                                     el('div', { style: { display: 'flex', gap: '4px' } },
                                         el('button', {
                                             className: 'btn-primary btn-sm',
                                             type: 'button',
-                                            text: '直达',
+                                            text: t('btnJumpTo'),
                                             onClick: () => {
                                                 this.setLibraryOpen(false);
                                                 this.core.navigateToChapter(bm.url, bm.page);
@@ -6315,7 +7324,7 @@
                                             className: 'icon-btn danger',
                                             type: 'button',
                                             style: { width: '26px', height: '26px' },
-                                            title: '删除书签',
+                                            title: t('tipDeleteBookmark'),
                                             onClick: () => {
                                                 Store.removeBookmarkById(bm.id);
                                                 renderItems();
@@ -6346,7 +7355,7 @@
                 if (!entries.length) {
                     listEl.appendChild(el('div', {
                         style: { gridColumn: '1 / -1', textAlign: 'center', padding: '42px', color: 'var(--text-muted)' },
-                        text: this.libraryTab === 'favorites' ? '追更书架还是空的 · 点击顶栏星标即可加入追更' : '暂无阅读历史记录'
+                        text: this.libraryTab === 'favorites' ? t('libEmptyFavorites') : t('libEmptyHistory')
                     }));
                     return;
                 }
@@ -6361,7 +7370,7 @@
                         thumb,
                         el('div', { className: 'lib-info' },
                             el('div', { className: 'lib-title', text: item.bname, title: item.bname }),
-                            el('div', { className: 'lib-sub', text: `${item.lastCname || '未开始'} · 第 ${item.page}/${item.totalPages} 页` }),
+                            el('div', { className: 'lib-sub', text: `${item.lastCname || t('libNotStarted')} · ${t('libPageProgress', { page: item.page, total: item.totalPages })}` }),
                             el('div', { className: 'lib-progress-bar' }, el('div', { className: 'lib-progress-fill', style: { width: `${pct}%` } })),
                             el('div', { className: 'lib-foot' },
                                 el('span', { text: formatRelativeTime(item.updatedAt) }),
@@ -6369,7 +7378,7 @@
                                     el('button', {
                                         className: 'btn-primary btn-sm',
                                         type: 'button',
-                                        text: '续读',
+                                        text: t('btnContinue'),
                                         onClick: () => {
                                             this.setLibraryOpen(false);
                                             this.core.navigateToChapter(item.lastUrl, item.page);
@@ -6379,7 +7388,7 @@
                                         className: `icon-btn${item.favorited ? ' gold' : ''}`,
                                         type: 'button',
                                         style: { width: '26px', height: '26px' },
-                                        title: item.favorited ? '移出书架' : '加入书架',
+                                        title: item.favorited ? t('tipRemoveBookshelf') : t('tipAddBookshelf'),
                                         onClick: () => {
                                             Store.toggleFavoriteComic(item.bid);
                                             renderItems();
@@ -6390,7 +7399,7 @@
                                         className: 'icon-btn danger',
                                         type: 'button',
                                         style: { width: '26px', height: '26px' },
-                                        title: '移除记录',
+                                        title: t('tipRemoveRecord'),
                                         onClick: () => {
                                             Store.removeHistoryItem(item.bid);
                                             renderItems();
@@ -6409,21 +7418,31 @@
             const today = Store.stats.daily[todayKey()] || { pages: 0, seconds: 0 };
             clearNode(this.libStatsBarEl);
             this.libStatsBarEl.appendChild(el('span', {
-                text: `今日阅读：${today.pages} 页 · ${formatDuration(today.seconds)}`
+                text: t('libStatsToday', { pages: today.pages, dur: formatDuration(today.seconds) })
             }));
             this.libStatsBarEl.appendChild(el('span', {
-                text: `累计：${Store.stats.totalPagesRead} 页 · ${formatDuration(Store.stats.totalSeconds)} · 书签 ${Store.bookmarks.length}`
+                text: t('libStatsTotal', {
+                    pages: Store.stats.totalPagesRead,
+                    dur: formatDuration(Store.stats.totalSeconds),
+                    bms: Store.bookmarks.length
+                })
             }));
         }
 
         /* ----- 缩略图平铺总览模态 (M) ----- */
         _buildOverviewModal(app) {
-            this.overviewTitleEl = el('div', { className: 'drawer-title', text: '本话缩略图总览' });
+            this.overviewTitleEl = el('div', { className: 'drawer-title', text: t('overviewTitleDefault') });
+            this.overviewCloseBtn = el('button', {
+                className: 'icon-btn',
+                type: 'button',
+                title: t('tipCloseEsc'),
+                onClick: () => this.setOverviewOpen(false)
+            }, svgIcon('x', 16));
             this.overviewBodyEl = el('div', { className: 'drawer-body' });
             const panel = el('div', { className: 'modal-panel wide' },
                 el('div', { className: 'drawer-head' },
                     el('div', { className: 'drawer-title-group' }, svgIcon('grid', 17), this.overviewTitleEl),
-                    el('button', { className: 'icon-btn', type: 'button', onClick: () => this.setOverviewOpen(false) }, svgIcon('x', 16))
+                    this.overviewCloseBtn
                 ),
                 this.overviewBodyEl
             );
@@ -6450,7 +7469,7 @@
             const cur = this.core.getActiveRecord();
             if (!cur) return;
             const chapterRecs = this.core.pageRecords.filter(r => r.cid === cur.cid);
-            this.overviewTitleEl.textContent = `${cur.cname} · 缩略图平铺总览（共 ${chapterRecs.length} 页）`;
+            this.overviewTitleEl.textContent = t('overviewTitleChapter', { cname: cur.cname, n: chapterRecs.length });
 
             const grid = el('div', { className: 'overview-grid' });
             chapterRecs.forEach((rec) => {
@@ -6470,15 +7489,15 @@
                     card.appendChild(el('div', {
                         className: 'mono',
                         style: { color: 'var(--text-muted)', fontSize: '12px' },
-                        text: rec.status === 'error' ? '加载失败' : `第 ${rec.pageNum} 页`
+                        text: rec.status === 'error' ? t('ovLoadFailed') : t('ovPageLabel', { page: rec.pageNum })
                     }));
                 }
 
                 const badges = [];
-                if (rec.isSpread) badges.push('跨页');
+                if (rec.isSpread) badges.push(t('ovBadgeSpread'));
                 if (isBm) badges.push('★');
                 card.appendChild(el('div', { className: 'ov-label mono' },
-                    el('span', { text: `第 ${String(rec.pageNum).padStart(2, '0')} 页` }),
+                    el('span', { text: t('ovCardPage', { pad: String(rec.pageNum).padStart(2, '0') }) }),
                     el('span', { style: { color: isBm ? '#fbbf24' : 'var(--accent)' }, text: badges.join(' ') })
                 ));
                 grid.appendChild(card);
@@ -6491,7 +7510,7 @@
             this.paletteInputEl = el('input', {
                 className: 'palette-input',
                 type: 'text',
-                placeholder: '输入指令、主题、模式，或输入页码（如 #12）直达...'
+                placeholder: t('palettePlaceholder')
             });
             this.paletteInputEl.addEventListener('input', () => {
                 this.paletteSelectedIdx = 0;
@@ -6555,31 +7574,34 @@
         _buildPaletteCatalog() {
             const cur = this.core.getActiveRecord();
             const actions = [
-                { icon: 'scrollVert', title: '切换到：条漫瀑布流模式', kbd: '1', kw: 'vertical scroll pubuliu', run: () => this.core.setReadingMode('vertical') },
-                { icon: 'singlePage', title: '切换到：日式单页精读模式', kbd: '2', kw: 'single page danye', run: () => this.core.setReadingMode('single') },
-                { icon: 'doublePage', title: '切换到：日漫双页 · 右开模式', kbd: '3', kw: 'double rtl shuangye rimang youkai', run: () => this.core.setReadingMode('double-rtl') },
-                { icon: 'bookOpen', title: '切换到：双页 · 左开模式', kbd: '4', kw: 'double ltr shuangye zuokai', run: () => this.core.setReadingMode('double-ltr') },
-                { icon: 'columns', title: '双页封面偏移校正（对齐跨页）', kbd: 'O', kw: 'cover offset fengmian', run: () => this._toggleCoverOffset() },
-                { icon: 'list', title: '打开全话章节目录抽屉', kbd: 'C', kw: 'catalog chapter mulu', run: () => this.setCatalogOpen(true) },
-                { icon: 'grid', title: '打开本话缩略图平铺总览', kbd: 'M', kw: 'overview grid suoluetu', run: () => this.setOverviewOpen(true) },
-                { icon: 'library', title: '打开个人追更书架 / 历史 / 书签', kbd: 'B', kw: 'bookshelf history bookmark shujia', run: () => this.setLibraryOpen(true) },
-                { icon: 'sliders', title: '打开阅读工作室设置面板', kbd: 'G', kw: 'settings inspector shezhi', run: () => this.setInspectorOpen(true) },
-                { icon: 'play', title: '开启 / 暂停自动下滑或定时翻页', kbd: 'P', kw: 'autoplay scroll zidong', run: () => this.core.toggleAutoPlay() },
-                { icon: 'zoomIn', title: '开启 / 关闭光学细节放大镜', kbd: 'Shift+Z', kw: 'loupe magnifier fangdajing', run: () => this.core.toggleLoupePinned() },
-                { icon: 'bookmark', title: '收藏 / 取消当前页名场面书签', kbd: '', kw: 'bookmark shuqian', run: () => this.core.toggleBookmarkForRecord(cur) },
-                { icon: 'rotateCw', title: '将当前页顺时针旋转 90°', kbd: 'R', kw: 'rotate xuanzhuan', run: () => this.core.rotateRecord(cur, 90) },
-                { icon: 'archive', title: `打包下载当前话全部高清图 (.${Store.config.archiveExt})`, kbd: '', kw: 'download zip cbz xiazai', run: () => this.core.exportCurrentChapterArchive() },
-                { icon: 'download', title: '保存当前页高清原图到本地', kbd: '', kw: 'save image baocun', run: () => this.core.downloadSinglePage(cur) },
-                { icon: 'sparkles', title: '调色预设：黑白扫图去灰增强', kbd: '', kw: 'tone ink quhui', run: () => { Store.config.tonePreset = 'ink'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast('已应用：黑白去灰增强'); } },
-                { icon: 'sparkles', title: '调色预设：实体单行本暖纸护眼', kbd: '', kw: 'tone paper nuanzhi', run: () => { Store.config.tonePreset = 'paper'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast('已应用：实体暖纸'); } },
-                { icon: 'sparkles', title: '调色预设：暗夜反色黑白漫模式', kbd: '', kw: 'tone invert fanse', run: () => { Store.config.tonePreset = 'oled-invert'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast('已应用：暗夜反色黑白漫'); } },
-                { icon: 'sparkles', title: '调色预设：还原原图直出', kbd: '', kw: 'tone original yuantu', run: () => { Store.config.tonePreset = 'original'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast('已恢复原图直出'); } },
-                { icon: 'eyeOff', title: '进入 / 退出禅模式（隐藏全部悬浮窗）', kbd: 'H', kw: 'zen hide chan', run: () => this.toggleZenMode() },
-                { icon: 'maximize', title: '切换浏览器全屏沉浸视图', kbd: 'F', kw: 'fullscreen quanping', run: () => this.toggleFullscreen() },
-                { icon: 'chevronsLeft', title: '跳至上一话', kbd: '[', kw: 'prev chapter shangyihua', run: () => this._jumpPrevChapter() },
-                { icon: 'chevronsRight', title: '跳至下一话', kbd: ']', kw: 'next chapter xiayihua', run: () => this._jumpNextChapter() },
-                { icon: 'refresh', title: '重试全部加载失败图片', kbd: '', kw: 'retry failed chongshi', run: () => this.core.retryAllFailed() },
-                { icon: 'logOut', title: '退出纯净阅读器，返回漫画柜原版页面', kbd: '', kw: 'exit native tuichu', run: () => this.togglePureMode(false) }
+                { icon: 'scrollVert', title: t('cmdModeVertical'), kbd: '1', kw: 'vertical scroll pubuliu webtoon 条漫 瀑布流', run: () => this.core.setReadingMode('vertical') },
+                { icon: 'singlePage', title: t('cmdModeSingle'), kbd: '2', kw: 'single page danye 单页', run: () => this.core.setReadingMode('single') },
+                { icon: 'doublePage', title: t('cmdModeDoubleRtl'), kbd: '3', kw: 'double rtl shuangye rimang youkai 双页 右开', run: () => this.core.setReadingMode('double-rtl') },
+                { icon: 'bookOpen', title: t('cmdModeDoubleLtr'), kbd: '4', kw: 'double ltr shuangye zuokai 双页 左开', run: () => this.core.setReadingMode('double-ltr') },
+                { icon: 'columns', title: t('cmdCoverOffset'), kbd: 'O', kw: 'cover offset fengmian 封面 偏移', run: () => this._toggleCoverOffset() },
+                { icon: 'list', title: t('cmdOpenCatalog'), kbd: 'C', kw: 'catalog chapter mulu 目录 章节', run: () => this.setCatalogOpen(true) },
+                { icon: 'grid', title: t('cmdOpenOverview'), kbd: 'M', kw: 'overview grid suoluetu 缩略图 总览', run: () => this.setOverviewOpen(true) },
+                { icon: 'library', title: t('cmdOpenLibrary'), kbd: 'B', kw: 'bookshelf history bookmark shujia 书架 历史 书签', run: () => this.setLibraryOpen(true) },
+                { icon: 'sliders', title: t('cmdOpenStudio'), kbd: 'G', kw: 'settings inspector studio shezhi 设置 工作室', run: () => this.setInspectorOpen(true) },
+                { icon: 'play', title: t('cmdToggleAutoPlay'), kbd: 'P', kw: 'autoplay scroll zidong 自动 翻页', run: () => this.core.toggleAutoPlay() },
+                { icon: 'zoomIn', title: t('cmdToggleLoupe'), kbd: 'Shift+Z', kw: 'loupe magnifier fangdajing 放大镜', run: () => this.core.toggleLoupePinned() },
+                { icon: 'bookmark', title: t('cmdToggleBookmark'), kbd: '', kw: 'bookmark shuqian 书签 收藏', run: () => this.core.toggleBookmarkForRecord(cur) },
+                { icon: 'rotateCw', title: t('cmdRotatePage'), kbd: 'R', kw: 'rotate xuanzhuan 旋转', run: () => this.core.rotateRecord(cur, 90) },
+                { icon: 'archive', title: t('cmdExportArchive', { ext: Store.config.archiveExt }), kbd: '', kw: 'download zip cbz xiazai 打包 下载', run: () => this.core.exportCurrentChapterArchive() },
+                { icon: 'download', title: t('cmdSavePage'), kbd: '', kw: 'save image baocun 保存 原图', run: () => this.core.downloadSinglePage(cur) },
+                { icon: 'sparkles', title: t('cmdToneInk'), kbd: '', kw: 'tone ink quhui 去灰 黑白', run: () => { Store.config.tonePreset = 'ink'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast(t('toastToneInk')); } },
+                { icon: 'sparkles', title: t('cmdTonePaper'), kbd: '', kw: 'tone paper nuanzhi 暖纸 护眼', run: () => { Store.config.tonePreset = 'paper'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast(t('toastTonePaper')); } },
+                { icon: 'sparkles', title: t('cmdToneInvert'), kbd: '', kw: 'tone invert fanse 反色 暗夜', run: () => { Store.config.tonePreset = 'oled-invert'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast(t('toastToneInvert')); } },
+                { icon: 'sparkles', title: t('cmdToneOriginal'), kbd: '', kw: 'tone original yuantu 原图 还原', run: () => { Store.config.tonePreset = 'original'; Store.saveConfig(); this.core.applyVisualSettings(); this.showToast(t('toastToneOriginal')); } },
+                { icon: 'eyeOff', title: t('cmdToggleZen'), kbd: 'H', kw: 'zen hide chan 禅模式', run: () => this.toggleZenMode() },
+                { icon: 'maximize', title: t('cmdToggleFullscreen'), kbd: 'F', kw: 'fullscreen quanping 全屏', run: () => this.toggleFullscreen() },
+                { icon: 'chevronsLeft', title: t('cmdPrevChapter'), kbd: '[', kw: 'prev chapter shangyihua 上一话', run: () => this._jumpPrevChapter() },
+                { icon: 'chevronsRight', title: t('cmdNextChapter'), kbd: ']', kw: 'next chapter xiayihua 下一话', run: () => this._jumpNextChapter() },
+                { icon: 'refresh', title: t('cmdRetryFailed'), kbd: '', kw: 'retry failed chongshi 重试 失败', run: () => this.core.retryAllFailed() },
+                { icon: 'settings', title: t('cmdLangAuto'), kbd: '', kw: 'language lang auto system yuyan 语言 自动 系统', run: () => this.setUiLang('auto') },
+                { icon: 'settings', title: t('cmdLangEn'), kbd: '', kw: 'language lang english yingwen 英文 语言', run: () => this.setUiLang('en') },
+                { icon: 'settings', title: t('cmdLangZh'), kbd: '', kw: 'language lang chinese zhongwen 中文 语言', run: () => this.setUiLang('zh') },
+                { icon: 'logOut', title: t('cmdExitReader'), kbd: '', kw: 'exit native tuichu 退出 原版', run: () => this.togglePureMode(false) }
             ];
 
             // 合并已缓存目录中的章节以便直接搜索跳转
@@ -6589,9 +7611,9 @@
                     for (const ch of g.chapters) {
                         actions.push({
                             icon: 'bookOpen',
-                            title: `跳转章节：${ch.title}`,
+                            title: t('cmdJumpChapter', { title: ch.title }),
                             sub: `${g.title} ${ch.pagesText}`,
-                            kbd: '零刷新',
+                            kbd: t('kbdSpa'),
                             kw: `${ch.title} ${ch.cid} chapter zhangjie`,
                             run: () => this.core.navigateToChapter(ch.url)
                         });
@@ -6614,9 +7636,9 @@
                 const targetP = clamp(parseInt(pageMatch[1], 10), 1, cur.totalPages);
                 items.push({
                     icon: 'zap',
-                    title: `直达本话第 ${targetP} 页`,
-                    sub: `${cur.cname} (共 ${cur.totalPages} 页)`,
-                    kbd: '回车',
+                    title: t('cmdJumpPage', { page: targetP }),
+                    sub: t('cmdJumpPageSub', { cname: cur.cname, total: cur.totalPages }),
+                    kbd: t('kbdEnter'),
                     run: () => this.core.jumpToCurrentChapterPage(targetP, false)
                 });
             }
@@ -6632,7 +7654,7 @@
             if (!items.length) {
                 this.paletteListEl.appendChild(el('div', {
                     style: { padding: '26px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' },
-                    text: '未找到匹配的指令或章节'
+                    text: t('paletteEmpty')
                 }));
                 return;
             }
@@ -6733,14 +7755,14 @@
             this.tbOffsetBtn.hidden = !isDouble;
             const offsetOn = Boolean(this.core.getEff('coverOffset'));
             this.tbOffsetBtn.classList.toggle('active', offsetOn);
-            this.tbOffsetBtn.textContent = offsetOn ? '封面独立' : '双页直拼';
+            this.tbOffsetBtn.textContent = offsetOn ? t('btnCoverSolo') : t('btnCoverPaired');
 
-            // 页码显示（双页模式展示如 第 2-3 / 34 页）
-            let pageLabel = `${cur.pageNum} / ${cur.totalPages} 页`;
+            // 页码显示
+            let pageLabel = t('hudPageSingle', { page: cur.pageNum, total: cur.totalPages });
             if (isDouble) {
                 const sp = this.core.spreads[this.core.activeSpreadIdx];
                 if (sp && sp.pages.length === 2) {
-                    pageLabel = `第 ${sp.pages[0].pageNum}-${sp.pages[1].pageNum} / ${cur.totalPages} 页`;
+                    pageLabel = t('hudPageSpread', { p1: sp.pages[0].pageNum, p2: sp.pages[1].pageNum, total: cur.totalPages });
                 }
             }
             this.hudPageBadgeEl.textContent = pageLabel;
@@ -6759,8 +7781,8 @@
             clearNode(this.hudAutoBtn);
             this.hudAutoBtn.appendChild(svgIcon(playing ? 'pause' : 'play', 13));
             const autoTxt = playing
-                ? (this.core.isPagedMode() ? `${this.core.autoFlipCountdown}秒` : `×${Store.config.autoScrollSpeed}`)
-                : '自动';
+                ? (this.core.isPagedMode() ? t('hudAutoCountdown', { sec: this.core.autoFlipCountdown }) : `×${Store.config.autoScrollSpeed}`)
+                : t('hudAutoIdle');
             this.hudAutoBtn.appendChild(el('span', { className: 'mono', text: autoTxt }));
 
             // 放大镜与禅模式
@@ -6774,15 +7796,101 @@
 
             // 单页/双页左右箭头提示文案
             if (this.core.isRtlMode()) {
-                this.pagedLeftBtn.title = '下一页 (← / A)';
-                this.pagedRightBtn.title = '上一页 (→ / D)';
+                this.pagedLeftBtn.title = t('tipNextPageLeft');
+                this.pagedRightBtn.title = t('tipPrevPageRight');
             } else {
-                this.pagedLeftBtn.title = '上一页 (← / A)';
-                this.pagedRightBtn.title = '下一页 (→ / D)';
+                this.pagedLeftBtn.title = t('tipPrevPageLeft');
+                this.pagedRightBtn.title = t('tipNextPageRight');
             }
 
             this._updateHudFailedChip();
             this.syncMinimap();
+        }
+
+        setUiLang(langId) {
+            const next = VALID_UI_LANGS.has(langId) ? langId : 'auto';
+            Store.config.uiLang = next;
+            Store.saveConfig();
+            this.applyLanguageChange(true);
+        }
+
+        applyLanguageChange(showNotice = false) {
+            this.lastResolvedLocale = resolveUiLocale();
+
+            // 1. 顶部栏、模式段按钮、底栏与固定标题/提示更新
+            this.tbTitleBtn.title = t('tipOpenCatalog');
+            this.tbFavBtn.title = t('tipToggleFavorite');
+            this.tbPrevChapBtn.title = t('tipPrevChapter');
+            this.tbNextChapBtn.title = t('tipNextChapter');
+            this.tbOffsetBtn.title = t('tipCoverOffset');
+            this.tbPaletteBtn.title = t('tipPalette');
+            this.tbOverviewBtn.title = t('tipOverview');
+            this.tbLibraryBtn.title = t('tipLibrary');
+            this.tbArchiveBtn.title = t('tipExportArchive');
+            this.tbFullBtn.title = t('tipFullscreen');
+            this.tbExitBtn.title = t('tipExitReader');
+
+            for (const entry of this.modeBtnEntries) {
+                const labelText = t(entry.labelKey);
+                entry.labelEl.textContent = labelText;
+                entry.btn.title = t('tipModeShortcut', { label: labelText, key: entry.key });
+            }
+
+            this.leftDockEl.title = t('tipMinimapJump');
+            this.hudPageBadgeEl.title = t('tipHudOverview');
+            this.hudScrubberEl.title = t('tipHudScrubber');
+            this.hudBookmarkBtn.title = t('tipHudBookmark');
+            this.hudAutoBtn.title = t('tipHudAuto');
+            this.hudLoupeBtn.title = t('tipHudLoupe');
+            this.hudFailedChip.title = t('tipHudRetryFailed');
+            this.hudZenBtn.title = t('tipHudZen');
+            this.hudGearBtn.title = t('tipHudSettings');
+            this.dlCancelBtn.textContent = t('btnCancel');
+
+            // 2. 各抽屉与模态框头部/标签
+            this.inspectorTitleEl.textContent = t('studioTitle');
+            this.inspectorCloseBtn.title = t('tipCloseEsc');
+            for (const entry of this.inspectorTabEntries) {
+                entry.labelEl.textContent = t(entry.labelKey);
+            }
+
+            this.catalogTitleEl.textContent = t('catalogTitle');
+            this.catalogSortBtn.title = t('tipToggleSort');
+            this.catalogRefreshBtn.title = t('tipRefreshCatalog');
+            this.catalogCloseBtn.title = t('tipCloseEsc');
+
+            this.libTitleEl.textContent = t('libraryTitle');
+            this.libCloseBtn.title = t('tipCloseEsc');
+            for (const entry of this.libTabEntries) {
+                entry.labelEl.textContent = t(entry.labelKey);
+            }
+
+            this.overviewTitleEl.textContent = t('overviewTitleDefault');
+            this.overviewCloseBtn.title = t('tipCloseEsc');
+            this.paletteInputEl.placeholder = t('palettePlaceholder');
+
+            if (this.reenterLabelEl) this.reenterLabelEl.textContent = t('btnReenterReader');
+            if (this.nativeEntryEl) this.nativeEntryEl.textContent = t('btnNativeEntry');
+
+            // 3. 刷新核心阅读舞台 DOM 与动态打开的面板
+            this.core.refreshLocalizedDom();
+            this.refreshAllUi();
+            if (this.inspectorOpen) this.renderInspectorBody();
+            if (this.catalogOpen) this.renderCatalogBody();
+            if (this.libraryOpen) this.renderLibraryBody();
+            if (this.overviewOpen) this.renderOverviewBody();
+            if (this.paletteOpen) this._renderPaletteList();
+
+            // 4. 热更新油猴右键菜单
+            this._registerMenuCommands();
+
+            if (showNotice) {
+                const resolvedName = this.lastResolvedLocale === 'zh' ? '简体中文' : 'English';
+                const display = Store.config.uiLang === 'auto'
+                    ? t('langAutoResolved', { lang: resolvedName })
+                    : resolvedName;
+                this.showToast(t('toastLangChanged', { lang: display }));
+            }
         }
 
         _updateExportPill(info) {
@@ -6791,7 +7899,7 @@
                 return;
             }
             this.dlPillEl.classList.add('show');
-            this.dlTitleEl.textContent = `打包：${info.title}`;
+            this.dlTitleEl.textContent = t('dlPillTitle', { title: info.title });
             const pct = info.total > 0 ? Math.round((info.done / info.total) * 100) : 0;
             this.dlFillEl.style.width = `${pct}%`;
             this.dlStatusEl.textContent = info.label || `${pct}%`;
@@ -6848,7 +7956,7 @@
                 cover: cat ? cat.cover : ''
             });
             this.refreshAllUi();
-            this.showToast(nowFav ? `已将《${cur.bname}》加入追更书架` : `已将《${cur.bname}》移出追更书架`);
+            this.showToast(nowFav ? t('toastFavAdded', { name: cur.bname }) : t('toastFavRemoved', { name: cur.bname }));
         }
 
         _toggleCoverOffset() {
@@ -6858,7 +7966,7 @@
             if (this.core.isPagedMode()) this.core.renderCurrentSpread();
             this.refreshAllUi();
             if (this.inspectorOpen && this.inspectorTab === 'layout') this.renderInspectorBody();
-            this.showToast(next ? '封面独立偏移：已开启（第1页单排）' : '封面独立偏移：已关闭（从第1页直接双拼）');
+            this.showToast(next ? t('toastCoverOffsetOn') : t('toastCoverOffsetOff'));
         }
 
         _jumpPrevChapter() {
@@ -6866,7 +7974,7 @@
             if (cur && cur.chapterState.prevId > 0) {
                 this.core.navigateToChapter(`/comic/${cur.bid}/${cur.chapterState.prevId}.html`);
             } else {
-                this.showToast('已经是第一话了');
+                this.showToast(t('toastAlreadyFirstChapter'));
             }
         }
 
@@ -6876,7 +7984,7 @@
             if (ch && ch.nextId > 0) {
                 this.core.navigateToChapter(`/comic/${ch.bid}/${ch.nextId}.html`);
             } else {
-                this.showToast('已经是最新一话了');
+                this.showToast(t('toastAlreadyLatestChapter'));
             }
         }
 
@@ -6890,7 +7998,7 @@
             }
             this.core.applyVisualSettings();
             this.refreshAllUi();
-            this.showToast(next ? '已进入纯净禅模式（按 H 或 Esc 恢复界面）' : '已退出禅模式', null, null, 1800);
+            this.showToast(next ? t('toastZenOn') : t('toastZenOff'), null, null, 1800);
         }
 
         toggleFullscreen() {
@@ -6927,31 +8035,36 @@
                 button:hover { transform: translateY(-2px); filter: brightness(1.06); }
             `;
             sh.appendChild(st);
+            this.reenterLabelEl = el('span', { text: t('btnReenterReader') });
             sh.appendChild(el('button', {
                 type: 'button',
                 onClick: () => this.togglePureMode(true)
-            }, svgIcon('zap', 15), '进入漫画柜大屏沉浸阅读'));
+            }, svgIcon('zap', 15), this.reenterLabelEl));
             (document.body || document.documentElement).appendChild(this.reenterHost);
 
             // 在漫画柜原生按钮栏也植入入口
             const nativeBar = document.querySelector('.main-btn');
-            if (nativeBar && !nativeBar.querySelector('.mhg-ult-native-entry')) {
-                const entry = el('a', {
-                    className: 'mhg-ult-native-entry',
-                    href: 'javascript:;',
-                    text: '⚡ 大屏沉浸阅读',
-                    style: {
-                        background: '#10b981',
-                        color: '#03170f',
-                        fontWeight: '700',
-                        borderColor: '#10b981'
-                    },
-                    onClick: (e) => {
-                        e.preventDefault();
-                        this.togglePureMode(true);
-                    }
-                });
-                nativeBar.appendChild(entry);
+            if (nativeBar) {
+                let entry = nativeBar.querySelector('.mhg-ult-native-entry');
+                if (!entry) {
+                    entry = el('a', {
+                        className: 'mhg-ult-native-entry',
+                        href: 'javascript:;',
+                        text: t('btnNativeEntry'),
+                        style: {
+                            background: '#10b981',
+                            color: '#03170f',
+                            fontWeight: '700',
+                            borderColor: '#10b981'
+                        },
+                        onClick: (e) => {
+                            e.preventDefault();
+                            this.togglePureMode(true);
+                        }
+                    });
+                    nativeBar.appendChild(entry);
+                }
+                this.nativeEntryEl = entry;
             }
         }
 
@@ -6986,8 +8099,8 @@
             if (savedPage > 1 && savedPage <= first.files.length) {
                 setTimeout(() => {
                     this.showToast(
-                        `上次读到第 ${savedPage} 页`,
-                        '继续阅读',
+                        t('toastResumePage', { page: savedPage }),
+                        t('actResumeReading'),
                         () => this.core.jumpToGlobalIndex(savedPage - 1, false),
                         6500
                     );
@@ -7008,6 +8121,13 @@
             }, { passive: true });
 
             document.addEventListener('fullscreenchange', () => this.refreshAllUi());
+
+            // 浏览器系统语言动态变化时，若当前为自动跟随模式则实时刷新
+            window.addEventListener('languagechange', () => {
+                if (Store.config.uiLang === 'auto' && resolveUiLocale() !== this.lastResolvedLocale) {
+                    this.applyLanguageChange(false);
+                }
+            });
 
             // 浏览器前进/后退同步 SPA 章节
             window.addEventListener('popstate', () => {
@@ -7106,7 +8226,7 @@
                                 Store.config.autoScrollSpeed = clamp(Store.config.autoScrollSpeed - 1, 1, 20);
                                 Store.saveConfig();
                                 this.refreshAllUi();
-                                this.showToast(`下滑速度档位：${Store.config.autoScrollSpeed}`, null, null, 900);
+                                this.showToast(t('toastScrollSpeed', { speed: Store.config.autoScrollSpeed }), null, null, 900);
                             } else {
                                 this.core.viewportEl.scrollBy({ top: -180, behavior: 'smooth' });
                             }
@@ -7120,7 +8240,7 @@
                                 Store.config.autoScrollSpeed = clamp(Store.config.autoScrollSpeed + 1, 1, 20);
                                 Store.saveConfig();
                                 this.refreshAllUi();
-                                this.showToast(`下滑速度档位：${Store.config.autoScrollSpeed}`, null, null, 900);
+                                this.showToast(t('toastScrollSpeed', { speed: Store.config.autoScrollSpeed }), null, null, 900);
                             } else {
                                 this.core.viewportEl.scrollBy({ top: 180, behavior: 'smooth' });
                             }
@@ -7238,12 +8358,18 @@
             try {
                 GM_addValueChangeListener(KEYS.CONFIG, (_name, _oldVal, newVal, remote) => {
                     if (!remote || !newVal) return;
+                    const prevUiLang = Store.config.uiLang;
+                    const prevLocale = this.lastResolvedLocale;
                     Store.config = sanitizeConfig(newVal);
                     this.core.applyVisualSettings();
                     this.core.recomputeSpreads(this.core.activeGlobalIdx);
                     if (this.core.isPagedMode()) this.core.renderCurrentSpread();
-                    this.refreshAllUi();
-                    if (this.inspectorOpen) this.renderInspectorBody();
+                    if (prevUiLang !== Store.config.uiLang || prevLocale !== resolveUiLocale()) {
+                        this.applyLanguageChange(false);
+                    } else {
+                        this.refreshAllUi();
+                        if (this.inspectorOpen) this.renderInspectorBody();
+                    }
                 });
                 GM_addValueChangeListener(KEYS.PROFILES, (_name, _oldVal, newVal, remote) => {
                     if (!remote || !newVal) return;
@@ -7264,26 +8390,40 @@
 
         _registerMenuCommands() {
             if (!hasGMMenu) return;
+            if (hasGMUnregisterMenu && this.menuCommandIds.length > 0) {
+                for (const id of this.menuCommandIds) {
+                    try { GM_unregisterMenuCommand(id); } catch (_) { /* ignore */ }
+                }
+                this.menuCommandIds = [];
+            } else if (!hasGMUnregisterMenu && this.menuCommandIds.length > 0) {
+                return;
+            }
             try {
-                GM_registerMenuCommand('🎛 打开阅读工作室设置 (G)', () => {
-                    if (!Store.config.enabled) this.togglePureMode(true);
-                    this.setInspectorOpen(true);
-                });
-                GM_registerMenuCommand('📚 打开追更书架与书签 (B)', () => {
-                    if (!Store.config.enabled) this.togglePureMode(true);
-                    this.setLibraryOpen(true);
-                });
-                GM_registerMenuCommand('📑 打开全话章节目录 (C)', () => {
-                    if (!Store.config.enabled) this.togglePureMode(true);
-                    this.setCatalogOpen(true);
-                });
-                GM_registerMenuCommand('🔎 打开全局指令面板 (Ctrl/⌘+K)', () => {
-                    if (!Store.config.enabled) this.togglePureMode(true);
-                    this.setPaletteOpen(true);
-                });
-                GM_registerMenuCommand('⚡ 切换纯净沉浸模式 / 原版网页', () => {
-                    this.togglePureMode(!Store.config.enabled);
-                });
+                const items = [
+                    [t('menuOpenStudio'), () => {
+                        if (!Store.config.enabled) this.togglePureMode(true);
+                        this.setInspectorOpen(true);
+                    }],
+                    [t('menuOpenLibrary'), () => {
+                        if (!Store.config.enabled) this.togglePureMode(true);
+                        this.setLibraryOpen(true);
+                    }],
+                    [t('menuOpenCatalog'), () => {
+                        if (!Store.config.enabled) this.togglePureMode(true);
+                        this.setCatalogOpen(true);
+                    }],
+                    [t('menuOpenPalette'), () => {
+                        if (!Store.config.enabled) this.togglePureMode(true);
+                        this.setPaletteOpen(true);
+                    }],
+                    [t('menuTogglePure'), () => {
+                        this.togglePureMode(!Store.config.enabled);
+                    }]
+                ];
+                for (const [label, handler] of items) {
+                    const id = GM_registerMenuCommand(label, handler);
+                    this.menuCommandIds.push(id !== undefined ? id : label);
+                }
             } catch (_) { /* ignore */ }
         }
     }
