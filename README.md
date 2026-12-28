@@ -12,7 +12,7 @@
 
 <br />
 
-[![一键安装油猴脚本](https://img.shields.io/badge/⚡_一键安装油猴脚本-v5.0.0-10b981?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/yinglongwu0222/manhuagui-ultimate-reader/main/manhuagui-ultimate-reader.user.js)
+[![一键安装油猴脚本](https://img.shields.io/badge/⚡_一键安装油猴脚本-v5.1.0-10b981?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/yinglongwu0222/manhuagui-ultimate-reader/main/manhuagui-ultimate-reader.user.js)
 &nbsp;
 [![开源非商用协议](https://img.shields.io/badge/协议-免费开源_·_禁止商用-f59e0b?style=for-the-badge)](#-开源协议与非商用声明)
 &nbsp;
@@ -114,7 +114,7 @@ flowchart LR
 ### 第二步：一键安装本脚本（推荐，支持自动检测更新）
 点击下方链接，在弹出的油猴安装页面点击 **「安装」** 即可：
 
-👉 **[⚡ 点击这里一键安装 漫画柜终极沉浸阅读器 (v5.0.0)](https://raw.githubusercontent.com/yinglongwu0222/manhuagui-ultimate-reader/main/manhuagui-ultimate-reader.user.js)**
+👉 **[⚡ 点击这里一键安装 漫画柜终极沉浸阅读器 (v5.1.0)](https://raw.githubusercontent.com/yinglongwu0222/manhuagui-ultimate-reader/main/manhuagui-ultimate-reader.user.js)**
 
 ### 备选：手动复制安装
 1. 点击打开仓库中的 [`manhuagui-ultimate-reader.user.js`](./manhuagui-ultimate-reader.user.js)，复制全部源码；
