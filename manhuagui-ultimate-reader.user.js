@@ -3,7 +3,7 @@
 // @name:zh-CN   漫画柜终极沉浸阅读器 — 大屏精读引擎
 // @name:zh      漫画柜终极沉浸阅读器 — 大屏精读引擎
 // @namespace    https://github.com/yinglongwu0222/manhuagui-ultimate-reader
-// @version      5.1.0
+// @version      5.2.0
 // @description  Open-source, non-commercial all-in-one large-screen manga reader for Manhuagui with auto EN/ZH bilingual UI: 0ms flicker-free isolated Shadow DOM shell, zero-eval pure JS decoder (p,a,c,k,e,r + LZString + #__VIEWSTATE catalog decryption), 4-in-1 reading engine (vertical webtoon / single page / RTL & LTR double-page spreads with wide-spread detection, cover offset & book gutter shadow), optical magnifier loupe (hold Z), SVG convolution sharpening & 6 eye-care color presets, smart CDN latency router with circuit breaker & token auto-renewal, sliding-window preloader & memory reclamation, zero-refresh SPA chapter catalog drawer, bookshelf/history/bookmarks/per-comic profiles, thumbnail overview (M), command palette (Ctrl/⌘+K), zero-dependency lossless ZIP/CBZ chapter export, cross-subdomain sync & lossless v4 migration.
 // @description:zh-CN  开源非商用·支持中英双语自动跟随系统的漫画柜全功能大屏阅读引擎：0毫秒无闪烁全隔离Shadow DOM应用壳、零eval纯JS解码器(完整支持p,a,c,k,e,r+LZString+受限作品#__VIEWSTATE目录解密)、四合一阅读引擎(条漫瀑布流/单页精读/日漫双页右开/双页左开+跨页宽图智能识别与封面独立偏移校正+仿真实体书中缝光影)、视觉锚点缩放与光学细节放大镜(长按Z)、多档SVG卷积锐化与6套专业护眼调色、图床线路智能测速熔断与防盗链签名自动续期、滑动窗口防风控预加载与远距内存自动回收、全话目录零刷新跳章抽屉、追更书架/阅读历史/名场面书签/单漫独立配置记忆、缩略图平铺总览(M)与全局指令面板(Ctrl/⌘+K)、零依赖纯手写整话ZIP/CBZ无损打包下载、跨子域同步与旧版v4配置无损迁移
 // @description:zh     开源非商用·支持中英双语自动跟随系统的漫画柜全功能大屏阅读引擎：0毫秒无闪烁全隔离Shadow DOM应用壳、零eval纯JS解码器(完整支持p,a,c,k,e,r+LZString+受限作品#__VIEWSTATE目录解密)、四合一阅读引擎(条漫瀑布流/单页精读/日漫双页右开/双页左开+跨页宽图智能识别与封面独立偏移校正+仿真实体书中缝光影)、视觉锚点缩放与光学细节放大镜(长按Z)、多档SVG卷积锐化与6套专业护眼调色、图床线路智能测速熔断与防盗链签名自动续期、滑动窗口防风控预加载与远距内存自动回收、全话目录零刷新跳章抽屉、追更书架/阅读历史/名场面书签/单漫独立配置记忆、缩略图平铺总览(M)与全局指令面板(Ctrl/⌘+K)、零依赖纯手写整话ZIP/CBZ无损打包下载、跨子域同步与旧版v4配置无损迁移
@@ -27,6 +27,7 @@
 // @grant        GM_unregisterMenuCommand
 // @grant        GM_addValueChangeListener
 // @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @grant        unsafeWindow
 // @connect      hamreus.com
 // @connect      *.hamreus.com
@@ -34,6 +35,7 @@
 // @connect      *.manhuagui.com
 // @connect      mhgui.com
 // @connect      *.mhgui.com
+// @connect      raw.githubusercontent.com
 // ==/UserScript==
 
 (function () {
@@ -51,7 +53,9 @@
     /* =========================================================================
      * 1. 全局常量、默认配置、EN/ZH 国际化引擎、主题色板与零依赖 SVG 图标引擎
      * ========================================================================= */
-    const VERSION = '5.1.0';
+    const VERSION = '5.2.0';
+    const UPDATE_SCRIPT_URL = 'https://raw.githubusercontent.com/yinglongwu0222/manhuagui-ultimate-reader/main/manhuagui-ultimate-reader.user.js';
+    const UPDATE_HOMEPAGE_URL = 'https://github.com/yinglongwu0222/manhuagui-ultimate-reader';
     const STORAGE_MISSING = '__MHG_ULT_MISSING__';
 
     const KEYS = Object.freeze({
@@ -563,7 +567,16 @@
             menuOpenLibrary: '📚 Open Bookshelf & Bookmarks (B)',
             menuOpenCatalog: '📑 Open Chapter Catalog (C)',
             menuOpenPalette: '🔎 Open Command Palette (Ctrl/⌘+K)',
-            menuTogglePure: '⚡ Toggle Immersive Reader / Original Page'
+            menuTogglePure: '⚡ Toggle Immersive Reader / Original Page',
+            menuCheckUpdates: '🔄 Check for Updates',
+            updateChecking: 'Checking GitHub for updates...',
+            updateUpToDate: 'Already up to date (v{ver})',
+            updateAvailable: 'New version v{latest} available (current v{current})',
+            updateActionNow: 'Update Now',
+            updateActionGitHub: 'GitHub',
+            updateConfirmInstall: 'New version v{latest} is available (current: v{current}).\n\nOpen GitHub script URL to update now?',
+            updateFailed: 'Update check failed (network error or timeout)',
+            updateUnsupportedConfirm: 'Your userscript manager does not support online update checks.\n\nOpen GitHub repository to check manually?'
         }),
         zh: Object.freeze({
             // Themes
@@ -995,7 +1008,16 @@
             menuOpenLibrary: '📚 打开追更书架与书签 (B)',
             menuOpenCatalog: '📑 打开全话章节目录 (C)',
             menuOpenPalette: '🔎 打开全局指令面板 (Ctrl/⌘+K)',
-            menuTogglePure: '⚡ 切换纯净沉浸模式 / 原版网页'
+            menuTogglePure: '⚡ 切换纯净沉浸模式 / 原版网页',
+            menuCheckUpdates: '🔄 检查更新',
+            updateChecking: '正在检查 GitHub 最新版本…',
+            updateUpToDate: '当前已是最新版本（v{ver}）',
+            updateAvailable: '发现新版本 v{latest}（当前 v{current}）',
+            updateActionNow: '立即更新',
+            updateActionGitHub: '打开 GitHub',
+            updateConfirmInstall: '发现新版本 v{latest}（当前版本 v{current}）。\n\n是否立即打开 GitHub 脚本链接更新？',
+            updateFailed: '检查更新失败（网络异常或超时）',
+            updateUnsupportedConfirm: '当前脚本管理器不支持在线检查更新。\n\n是否打开 GitHub 仓库手动查看？'
         })
     });
 
@@ -8418,6 +8440,9 @@
                     }],
                     [t('menuTogglePure'), () => {
                         this.togglePureMode(!Store.config.enabled);
+                    }],
+                    [t('menuCheckUpdates'), () => {
+                        this._checkForUpdates();
                     }]
                 ];
                 for (const [label, handler] of items) {
@@ -8425,6 +8450,101 @@
                     this.menuCommandIds.push(id !== undefined ? id : label);
                 }
             } catch (_) { /* ignore */ }
+        }
+
+        _openUpdateUrl(url) {
+            try {
+                if (typeof GM_openInTab === 'function') {
+                    GM_openInTab(url, { active: true, insert: true, setParent: true });
+                    return;
+                }
+            } catch (_) { /* ignore */ }
+            try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (_) { /* ignore */ }
+        }
+
+        _checkForUpdates() {
+            const compareSemver = (a, b) => {
+                const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+                const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+                const len = Math.max(pa.length, pb.length, 3);
+                for (let i = 0; i < len; i++) {
+                    const va = pa[i] || 0;
+                    const vb = pb[i] || 0;
+                    if (va !== vb) return va > vb ? 1 : -1;
+                }
+                return 0;
+            };
+            const parseRemoteVersion = (src) => {
+                if (typeof src !== 'string' || !src) return null;
+                const m = src.slice(0, 4096).match(/^\s*\/\/\s*@version\s+v?(\d+(?:\.\d+){1,3})\b/mi);
+                return m ? m[1] : null;
+            };
+            const notify = (msg, actionText = null, actionFn = null, duration = 3000) => {
+                if (Store.config.enabled && this.toastEl) {
+                    this.showToast(msg, actionText, actionFn, duration);
+                } else if (actionFn) {
+                    if (window.confirm(msg)) actionFn();
+                } else {
+                    window.alert(msg);
+                }
+            };
+
+            if (this._updateCheckInFlight) {
+                if (Store.config.enabled && this.toastEl) this.showToast(t('updateChecking'), null, null, 1800);
+                return;
+            }
+            if (typeof GM_xmlhttpRequest !== 'function') {
+                if (window.confirm(t('updateUnsupportedConfirm'))) {
+                    this._openUpdateUrl(UPDATE_HOMEPAGE_URL);
+                }
+                return;
+            }
+
+            this._updateCheckInFlight = true;
+            if (Store.config.enabled && this.toastEl) this.showToast(t('updateChecking'), null, null, 2200);
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET',
+                    url: `${UPDATE_SCRIPT_URL}?t=${Date.now()}`,
+                    timeout: 10000,
+                    headers: { 'Cache-Control': 'no-cache' },
+                    onload: (resp) => {
+                        this._updateCheckInFlight = false;
+                        const remoteVer = (resp && resp.status >= 200 && resp.status < 300)
+                            ? parseRemoteVersion(resp.responseText)
+                            : null;
+                        if (!remoteVer) {
+                            notify(t('updateFailed'), t('updateActionGitHub'), () => this._openUpdateUrl(UPDATE_HOMEPAGE_URL), 5000);
+                            return;
+                        }
+                        if (compareSemver(remoteVer, VERSION) > 0) {
+                            if (Store.config.enabled && this.toastEl) {
+                                this.showToast(
+                                    t('updateAvailable', { latest: remoteVer, current: VERSION }),
+                                    t('updateActionNow'),
+                                    () => this._openUpdateUrl(UPDATE_SCRIPT_URL),
+                                    9000
+                                );
+                            } else if (window.confirm(t('updateConfirmInstall', { latest: remoteVer, current: VERSION }))) {
+                                this._openUpdateUrl(UPDATE_SCRIPT_URL);
+                            }
+                        } else {
+                            notify(t('updateUpToDate', { ver: VERSION }), null, null, 2800);
+                        }
+                    },
+                    onerror: () => {
+                        this._updateCheckInFlight = false;
+                        notify(t('updateFailed'), t('updateActionGitHub'), () => this._openUpdateUrl(UPDATE_HOMEPAGE_URL), 5000);
+                    },
+                    ontimeout: () => {
+                        this._updateCheckInFlight = false;
+                        notify(t('updateFailed'), t('updateActionGitHub'), () => this._openUpdateUrl(UPDATE_HOMEPAGE_URL), 5000);
+                    }
+                });
+            } catch (_) {
+                this._updateCheckInFlight = false;
+                notify(t('updateFailed'), null, null, 3600);
+            }
         }
     }
 
